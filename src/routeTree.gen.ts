@@ -10,33 +10,128 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BrowseRouteImport } from './routes/browse'
+import { Route as CartRouteImport } from './routes/cart'
+import { Route as DiscoverRouteImport } from './routes/discover'
+import { Route as RafiqRouteImport } from './routes/rafiq'
+import { Route as RewardsRouteImport } from './routes/rewards'
+import { Route as RiddleRouteImport } from './routes/riddle'
+import { Route as ItemItemIdRouteImport } from './routes/item.$itemId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BrowseRoute = BrowseRouteImport.update({
+  id: '/browse',
+  path: '/browse',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartRoute = CartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiscoverRoute = DiscoverRouteImport.update({
+  id: '/discover',
+  path: '/discover',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RafiqRoute = RafiqRouteImport.update({
+  id: '/rafiq',
+  path: '/rafiq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RewardsRoute = RewardsRouteImport.update({
+  id: '/rewards',
+  path: '/rewards',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RiddleRoute = RiddleRouteImport.update({
+  id: '/riddle',
+  path: '/riddle',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ItemItemIdRoute = ItemItemIdRouteImport.update({
+  id: '/item/$itemId',
+  path: '/item/$itemId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/browse': typeof BrowseRoute
+  '/cart': typeof CartRoute
+  '/discover': typeof DiscoverRoute
+  '/rafiq': typeof RafiqRoute
+  '/rewards': typeof RewardsRoute
+  '/riddle': typeof RiddleRoute
+  '/item/$itemId': typeof ItemItemIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/browse': typeof BrowseRoute
+  '/cart': typeof CartRoute
+  '/discover': typeof DiscoverRoute
+  '/rafiq': typeof RafiqRoute
+  '/rewards': typeof RewardsRoute
+  '/riddle': typeof RiddleRoute
+  '/item/$itemId': typeof ItemItemIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/browse': typeof BrowseRoute
+  '/cart': typeof CartRoute
+  '/discover': typeof DiscoverRoute
+  '/rafiq': typeof RafiqRoute
+  '/rewards': typeof RewardsRoute
+  '/riddle': typeof RiddleRoute
+  '/item/$itemId': typeof ItemItemIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/browse'
+    | '/cart'
+    | '/discover'
+    | '/rafiq'
+    | '/rewards'
+    | '/riddle'
+    | '/item/$itemId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/browse'
+    | '/cart'
+    | '/discover'
+    | '/rafiq'
+    | '/rewards'
+    | '/riddle'
+    | '/item/$itemId'
+  id:
+    | '__root__'
+    | '/'
+    | '/browse'
+    | '/cart'
+    | '/discover'
+    | '/rafiq'
+    | '/rewards'
+    | '/riddle'
+    | '/item/$itemId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BrowseRoute: typeof BrowseRoute
+  CartRoute: typeof CartRoute
+  DiscoverRoute: typeof DiscoverRoute
+  RafiqRoute: typeof RafiqRoute
+  RewardsRoute: typeof RewardsRoute
+  RiddleRoute: typeof RiddleRoute
+  ItemItemIdRoute: typeof ItemItemIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +143,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/browse': {
+      id: '/browse'
+      path: '/browse'
+      fullPath: '/browse'
+      preLoaderRoute: typeof BrowseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cart': {
+      id: '/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof CartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/discover': {
+      id: '/discover'
+      path: '/discover'
+      fullPath: '/discover'
+      preLoaderRoute: typeof DiscoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rafiq': {
+      id: '/rafiq'
+      path: '/rafiq'
+      fullPath: '/rafiq'
+      preLoaderRoute: typeof RafiqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rewards': {
+      id: '/rewards'
+      path: '/rewards'
+      fullPath: '/rewards'
+      preLoaderRoute: typeof RewardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/riddle': {
+      id: '/riddle'
+      path: '/riddle'
+      fullPath: '/riddle'
+      preLoaderRoute: typeof RiddleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/item/$itemId': {
+      id: '/item/$itemId'
+      path: '/item/$itemId'
+      fullPath: '/item/$itemId'
+      preLoaderRoute: typeof ItemItemIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BrowseRoute: BrowseRoute,
+  CartRoute: CartRoute,
+  DiscoverRoute: DiscoverRoute,
+  RafiqRoute: RafiqRoute,
+  RewardsRoute: RewardsRoute,
+  RiddleRoute: RiddleRoute,
+  ItemItemIdRoute: ItemItemIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

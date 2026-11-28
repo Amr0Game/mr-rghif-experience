@@ -1,0 +1,28 @@
+{
+  "id": "/",
+  "name": "MR RGHIF | مستر رغيف",
+  "short_name": "مستر رغيف",
+  "description": "تطبيق عملاء مستر رغيف — ساندوتشات ووجبات سريعة على مدار 24 ساعة مع خدمة السيارات",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#113d2e",
+  "background_color": "#f8f4ec",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
