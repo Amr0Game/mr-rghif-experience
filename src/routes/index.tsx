@@ -1,242 +1,164 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import {
-  Bot,
   Car,
   Clock,
-  Compass,
+  ExternalLink,
+  MapPin,
   MessageCircle,
+  ShoppingBag,
   Sparkles,
-  Trophy,
+  Star,
   UtensilsCrossed,
 } from "lucide-react";
-import heroImage from "@/assets/rghif-hero.jpg";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DemoNotice } from "@/components/DemoNotice";
 import { PwaInstallCard } from "@/components/PwaInstallCard";
 import { BRAND_INFO, SAMPLE_CATALOGUE, buildWhatsAppUrl, formatSar } from "@/data/catalogue";
 import { useAppStore } from "@/lib/app-store";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "مستر رغيف — MR RGHIF | تطبيق العملاء" },
-      {
-        name: "description",
-        content:
-          "تطبيق عملاء مستر رغيف: تصفح نماذج الأصناف، اكتشف رغيفك، العب سرّ رغيف، وتواصل معنا 24 ساعة مع خدمة السيارات.",
-      },
-      { property: "og:title", content: "مستر رغيف — MR RGHIF | تطبيق العملاء" },
-      {
-        property: "og:description",
-        content:
-          "تطبيق عملاء مستر رغيف: تصفح نماذج الأصناف، اكتشف رغيفك، العب سرّ رغيف، وتواصل معنا 24 ساعة مع خدمة السيارات.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  component: Index,
+  component: HomePage,
 });
 
-function Index() {
-  const { lang, profile } = useAppStore();
-  const featuredSamples = SAMPLE_CATALOGUE.slice(0, 3);
-
-  const quickActions = [
-    {
-      to: "/browse" as const,
-      icon: UtensilsCrossed,
-      title: lang === "ar" ? "تصفح الأصناف" : "Browse Items",
-      sub: lang === "ar" ? "نماذج عرض وتخصيص" : "Sample cards & add-ons",
-    },
-    {
-      to: "/discover" as const,
-      icon: Compass,
-      title: lang === "ar" ? "اكتشف رغيفك" : "Taste Quiz",
-      sub: lang === "ar" ? "توصية حسب مزاجك" : "3-step mood match",
-    },
-    {
-      to: "/riddle" as const,
-      icon: Sparkles,
-      title: lang === "ar" ? "سرّ رغيف" : "Daily Riddle",
-      sub: lang === "ar" ? "لغز يومي ونقاط تجريبية" : "Daily game & demo pts",
-    },
-    {
-      to: "/rewards" as const,
-      icon: Trophy,
-      title: lang === "ar" ? "النقاط والصدارة" : "Rewards & Ranks",
-      sub: lang === "ar" ? `${profile.points} نقطة تجريبية` : `${profile.points} demo pts`,
-    },
-    {
-      to: "/rafiq" as const,
-      icon: Bot,
-      title: lang === "ar" ? "رفيق المساعد" : "Rafiq Assistant",
-      sub: lang === "ar" ? "محادثة تجريبية فورية" : "Scripted demo helper",
-    },
-  ];
+function HomePage() {
+  const { lang } = useAppStore();
+  const [rating, setRating] = useState(0);
+  const featured = SAMPLE_CATALOGUE.slice(0, 4);
+  const stars = Array.from({ length: 5 }, (_, idx) => idx + 1);
 
   return (
-    <div className="space-y-8 pb-8">
-      <section className="relative overflow-hidden">
-        <img
-          src={heroImage}
-          alt={lang === "ar" ? "ساندوتشات مستر رغيف المحمّصة" : "MR RGHIF toasted sandwiches"}
-          className="h-[460px] w-full object-cover object-center sm:h-[520px]"
-        />
-        <div className="hero-scrim absolute inset-0" />
-        <div className="absolute inset-0 flex items-end">
-          <div className="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6 sm:pb-12">
-            <p className="inline-flex items-center gap-2 rounded-full bg-gold px-3.5 py-1 text-xs font-extrabold text-gold-foreground">
-              <Clock className="size-3.5" />
-              {lang === "ar"
-                ? `${BRAND_INFO.hoursAr} • ${BRAND_INFO.driveThruAr}`
-                : `${BRAND_INFO.hoursEn} • ${BRAND_INFO.driveThruEn}`}
-            </p>
-            <h1 className="mt-3 max-w-2xl text-4xl font-black leading-tight tracking-tight text-primary-foreground sm:text-6xl">
-              {lang === "ar" ? "حياك الله في مستر رغيف" : "Welcome to MR RGHIF"}
-            </h1>
-            <p className="mt-3 max-w-xl text-base leading-relaxed text-primary-foreground/90 sm:text-lg">
-              {lang === "ar"
-                ? "رغيفك الساخن جاهز ليل ونهار — مرّ علينا بخدمة السيارات أو استكشف تجربتك التفاعلية من جوالك."
-                : "Warm toasted sandwiches day and night — cruise through our 24-hour Drive-Thru or explore the customer app."}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="bg-gold text-gold-foreground hover:bg-gold/90">
-                <Link to="/browse">{lang === "ar" ? "تصفح النماذج الآن" : "Browse Sample Selection"}</Link>
-              </Button>
-              <Button asChild size="lg" variant="secondary">
-                <Link to="/discover">{lang === "ar" ? "اكتشف رغيفك" : "Take Taste Quiz"}</Link>
-              </Button>
-            </div>
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <section className="surface-card relative overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-background to-gold/10 p-6 sm:p-10">
+        <div className="max-w-2xl space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge className="bg-primary text-primary-foreground">مفتوح 24 ساعة 🌙☀️</Badge>
+            <Badge variant="outline" className="border-gold/50 text-foreground">
+              خدمة السيارات Drive-Thru 🚗
+            </Badge>
+          </div>
+          <h1 className="text-3xl font-extrabold leading-tight text-foreground sm:text-4xl">
+            مستر رغيف — طعم الساندوتش الطازج على أصوله 🥪🔥
+          </h1>
+          <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+            نحضّر لك وجبتك طازجة وساخنة لحظة بلحظة في الدمام — حي الفيصلية (محطة إينوك). اطلب الآن واستلم من السيارة أو الفرع بكل سرعة.
+          </p>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <Button asChild size="lg" className="gap-2 font-bold">
+              <Link to="/browse">
+                <UtensilsCrossed className="size-4" />
+                تصفح المنيو واطلب
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="lg" className="gap-2 font-bold">
+              <Link to="/cart">
+                <ShoppingBag className="size-4" />
+                السلة ومتابعة الطلب
+              </Link>
+            </Button>
           </div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
-        <section aria-labelledby="quick-actions-heading" className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="quick-actions-heading" className="text-xl font-extrabold text-foreground">
-              {lang === "ar" ? "وصول سريع" : "Quick Actions"}
-            </h2>
-            <a
-              href={buildWhatsAppUrl(lang === "ar" ? "مرحباً مستر رغيف، لدي استفسار." : "Hi MR RGHIF, I have a question.")}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
-            >
-              <MessageCircle className="size-4" />
-              {lang === "ar" ? `واتساب ${BRAND_INFO.whatsappLocal}` : `WhatsApp ${BRAND_INFO.whatsappLocal}`}
-            </a>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {quickActions.map((action) => {
-              const Icon = action.icon;
-              return (
-                <Link
-                  key={action.to}
-                  to={action.to}
-                  className="surface-card group flex flex-col justify-between p-4 transition-all hover:-translate-y-0.5 hover:border-primary/40"
-                >
-                  <div className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                    <Icon className="size-5" />
-                  </div>
-                  <div className="mt-3">
-                    <p className="font-bold text-foreground">{action.title}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{action.sub}</p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      <section className="grid gap-3 sm:grid-cols-3">
+        <a
+          href="https://google.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="surface-card flex items-start justify-between gap-3 p-4 transition-colors hover:border-primary/40"
+        >
+          <div className="flex items-start gap-3">
+            <MapPin className="mt-0.5 size-5 shrink-0 text-primary" />
             <div>
-              <h2 className="text-xl font-extrabold text-foreground">
-                {lang === "ar" ? "معاينة سريعة للنماذج" : "Featured Sample Previews"}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {lang === "ar"
-                  ? "نماذج تجريبية للعرض فقط قبل ربط أصناف مستر رغيف الرسمية."
-                  : "Clearly labeled sample placeholders until official MR RGHIF items are connected."}
-              </p>
+              <p className="text-sm font-extrabold">موقع الفرع</p>
+              <p className="text-xs text-muted-foreground">الدمام — حي الفيصلية (محطة إينوك)</p>
             </div>
-            <Button asChild variant="outline" size="sm">
-              <Link to="/browse">{lang === "ar" ? "عرض الكل" : "View All"}</Link>
-            </Button>
           </div>
+          <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
+        </a>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            {featuredSamples.map((item) => (
-              <Link
-                key={item.id}
-                to="/item/$itemId"
-                params={{ itemId: item.id }}
-                className="surface-card flex flex-col justify-between p-5 transition-transform hover:-translate-y-0.5"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="outline" className="demo-pill">
-                      {item.tag[lang]}
-                    </Badge>
-                    <span className="font-extrabold text-primary">{formatSar(item.samplePriceSar, lang)}</span>
-                  </div>
-                  <h3 className="mt-3 text-base font-bold text-foreground">{item.name[lang]}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    {item.description[lang]}
-                  </p>
-                </div>
-                <span className="mt-4 text-xs font-bold text-primary">
-                  {lang === "ar" ? "تخصيص النموذج ←" : "Customize sample →"}
+        <div className="surface-card flex items-start gap-3 p-4">
+          <Clock className="mt-0.5 size-5 shrink-0 text-primary" />
+          <div>
+            <p className="text-sm font-extrabold">ساعات العمل</p>
+            <p className="text-xs text-muted-foreground">نخدمكم على مدار 24 ساعة طوال الأسبوع</p>
+          </div>
+        </div>
+
+        <div className="surface-card flex items-start gap-3 p-4">
+          <Car className="mt-0.5 size-5 shrink-0 text-primary" />
+          <div>
+            <p className="text-sm font-extrabold">الاستلام السريع</p>
+            <p className="text-xs text-muted-foreground">خدمة سيارات (Drive-Thru) واستلام من الفرع</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-xl font-extrabold">
+            <Sparkles className="size-5 text-gold" />
+            اختيارات مميزة من المنيو
+          </h2>
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/browse">عرض الكل</Link>
+          </Button>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {featured.map((item) => (
+            <Link
+              key={item.id}
+              to="/item/$itemId"
+              params={{ itemId: item.id }}
+              className="surface-card flex flex-col justify-between p-4 transition-all hover:border-primary/40"
+            >
+              <div className="space-y-1">
+                <p className="font-extrabold text-foreground">{item.name[lang]}</p>
+                <p className="line-clamp-2 text-xs text-muted-foreground">{item.description[lang]}</p>
+              </div>
+              <div className="mt-4 flex items-center justify-between pt-2">
+                <span className="font-extrabold text-primary">{formatSar(item.basePriceSar, lang)}</span>
+                <span className="rounded-lg bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">
+                  اطلب الآن
                 </span>
-              </Link>
-            ))}
-          </div>
-        </section>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
 
-        <section className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-2xl bg-emerald-deep p-6 text-emerald-deep-foreground">
-            <div className="flex items-center gap-2 text-gold">
-              <Car className="size-5" />
-              <span className="text-xs font-bold uppercase tracking-wider">
-                {lang === "ar" ? "تجربة مستر رغيف" : "MR RGHIF Experience"}
-              </span>
-            </div>
-            <h2 className="mt-2 text-2xl font-extrabold">
-              {lang === "ar" ? "مفتوح 24 ساعة مع خدمة السيارات" : "Open 24 Hours with Drive-Thru"}
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed opacity-90">
-              {lang === "ar"
-                ? "سواءً في فطور الصباح أو سهرة آخر الليل، مستر رغيف يخدمك بسرعة وسهولة. تواصل معنا مباشرة عبر واتساب 0539929495."
-                : "From early mornings to late-night cravings, MR RGHIF serves you around the clock. Reach us anytime on WhatsApp 0539929495."}
-            </p>
-            <Button asChild variant="secondary" size="sm" className="mt-4 gap-2">
-              <a
-                href={buildWhatsAppUrl(lang === "ar" ? "مرحباً مستر رغيف!" : "Hello MR RGHIF!")}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <MessageCircle className="size-4" />
-                {BRAND_INFO.whatsappLocal}
-              </a>
-            </Button>
-          </div>
+      <section className="surface-card flex flex-col items-center justify-between gap-4 p-5 text-center sm:flex-row sm:text-right">
+        <div className="space-y-1">
+          <h3 className="text-base font-extrabold">كيف كانت تجربتك مع مستر رغيف؟ 🌟</h3>
+          <p className="text-xs text-muted-foreground">
+            {rating > 0
+              ? "شكراً لتقييمك الجميل! رأيك يسعدنا ويدفعنا للأفضل دائماً 💚"
+              : "شاركنا تقييمك السريع بلمسة واحدة"}
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {stars.map((star) => (
+            <button
+              key={star}
+              type="button"
+              onClick={() => setRating(star)}
+              className="p-1 transition-transform hover:scale-110"
+            >
+              <Star className={`size-6 ${star <= rating ? "fill-gold text-gold" : "text-muted-foreground/40"}`} />
+            </button>
+          ))}
+        </div>
+      </section>
 
-          <DemoNotice
-            className="h-full items-center p-6"
-            title={lang === "ar" ? "نسخة أولية تفاعلية (MVP Demo)" : "Interactive Customer MVP (Demo Mode)"}
-            body={
-              lang === "ar"
-                ? "الأصناف، الأسعار، النقاط، التحديات، لوحة الصدارة، ومحادثة رفيق تعمل حالياً ببيانات تجريبية محلية. لا يتم إرسال طلبات فعلية أو معالجة دفع إلكتروني حتى يتم ربط الأنظمة الخلفية."
-                : "Catalogue items, SAR prices, points, challenges, leaderboard, and Rafiq chat currently run in local demo mode. No real orders or payments are processed until production integrations are connected."
-            }
-          />
-        </section>
+      <PwaInstallCard />
 
-        <PwaInstallCard />
+      <div className="text-center">
+        <Button asChild variant="outline" size="sm" className="gap-2">
+          <a href={buildWhatsAppUrl("مرحباً مستر رغيف 👋")} target="_blank" rel="noopener noreferrer">
+            <MessageCircle className="size-4" />
+            تواصل معنا مباشرة عبر واتساب {BRAND_INFO.whatsappLocal}
+          </a>
+        </Button>
       </div>
     </div>
   );
