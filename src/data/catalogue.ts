@@ -487,5 +487,5 @@ export function formatSar(amount: number, lang: Lang): string {
 }
 
 export function buildWhatsAppUrl(message: string): string {https://wa.me{BRAND_INFO.whatsappIntl}?text=${encodeURIComponent(message)}`;
-  return `https://wa.me/${BRAND_INFO.whatsappIntl}?text=${encodeURIComponent(message)}`;
+  return }?text=${encodeURIComponent(message)}`;
 }
