@@ -1,71 +1,148 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { getSampleItemById, SAMPLE_ADDONS, type Lang } from "@/data/catalogue";
-
-export interface CartEntry {
-  key: string;
-  itemId: string;
-  quantity: number;
-  breadId?: string;
-  spiceId?: string;
-  addonIds: string[];
-  notes: string;
+export function getDatabaseProductId(itemId: string): string | null {
+  return DATABASE_PRODUCT_IDS[itemId] ?? null;
 }
 
-export interface DemoProfile {
-  points: number;
-  solvedRiddleIds: string[];
-  streak: number;
-  completedChallengeIds: string[];
-  lastQuizItemId: string | null;
+export function getDatabaseAddonId(addonId: string): string | null {
+  return DATABASE_ADDON_IDS[addonId] ?? null;
 }
 
-interface PersistedState {
-  lang: Lang;
-  cart: CartEntry[];
-  profile: DemoProfile;
+function isValidLang(value: unknown): value is Lang {
+  return value === "ar" || value === "en";
 }
 
-const STORAGE_KEY = "mr-rghif-customer-app-v1";
+function normalizeCartEntry(value: unknown): CartEntry | null {
+  if (!value || typeof value !== "object") return null;
 
-const DEFAULT_PROFILE: DemoProfile = {
-  points: 50,
-  solvedRiddleIds: [],
-  streak: 1,
-  completedChallengeIds: [],
-  lastQuizItemId: null,
-};
+  const entry = value as Partial<CartEntry>;
 
-interface AppStoreValue {
-  lang: Lang;
-  isRtl: boolean;
-  setLang: (lang: Lang) => void;
-  toggleLang: () => void;
-  cart: CartEntry[];
-  itemCount: number;
-  subtotalSar: number;
-  addToCart: (entry: Omit<CartEntry, "key">) => void;
-  updateCartQuantity: (key: string, delta: number) => void;
-  removeCartItem: (key: string) => void;
-  clearCart: () => void;
-  profile: DemoProfile;
-  recordRiddleSolved: (riddleId: string, points: number) => boolean;
-  recordQuizResult: (recommendedItemId: string) => void;
-  claimDemoChallenge: (challengeId: string, points: number) => boolean;
+  if (
+    typeof entry.itemId !== "string" ||
+    !getSampleItemById(entry.itemId) ||
+    typeof entry.quantity !== "number" ||
+    !Number.isFinite(entry.quantity) ||
+    typeof entry.notes !== "string" ||
+    !Array.isArray(entry.addonIds)
+  ) {
+    return null;
+  }
+
+  const quantity = Math.min(
+    MAX_CART_QUANTITY,
+    Math.max(1, Math.floor(entry.quantity)),
+  );
+
+  const addonIds = [
+    ...new Set(
+      entry.addonIds.filter(
+        (id): id is string =>
+          typeof id === "string" &&
+          Object.prototype.hasOwnProperty.call(DATABASE_ADDON_IDS, id),
+      ),
+    ),
+  ];
+
+  const breadId =
+    typeof entry.breadId === "string" &&
+    ["classic-rghif", "toasted-rghif"].includes(entry.breadId)
+      ? entry.breadId
+      : undefined;
+
+  const spiceId =
+    typeof entry.spiceId === "string" &&
+    ["mild", "medium", "bold"].includes(entry.spiceId)
+      ? entry.spiceId
+      : undefined;
+
+  const notes = entry.notes.trim().slice(0, MAX_NOTE_LENGTH);
+
+  const key = createCartKey({
+    itemId: entry.itemId,
+    breadId,
+    spiceId,
+    addonIds,
+    notes,
+  });
+
+  return {
+    key,
+    itemId: entry.itemId,
+    quantity,
+    breadId,
+    spiceId,
+    addonIds,
+    notes,
+  };
 }
 
-const AppStoreContext = createContext<AppStoreValue | null>(null);
+function createCartKey(
+  entry: Pick<
+    CartEntry,
+    "itemId" | "breadId" | "spiceId" | "addonIds" | "notes"
+  >,
+): string {
+  const addons = [...entry.addonIds].sort().join(",");
 
-export function calculateEntryUnitPrice(entry: Pick<CartEntry, "itemId" | "addonIds">): number {
+  return [
+    entry.itemId,
+    entry.breadId ?? "",
+    entry.spiceId ?? "",
+    addons,
+    entry.notes.trim(),
+  ].join("|");
+}
+
+function normalizeCart(value: unknown): CartEntry[] {
+  if (!Array.isArray(value)) return [];
+
+  const normalized = value
+    .map(normalizeCartEntry)
+    .filter((entry): entry is CartEntry => entry !== null);
+
+  const unique = new Map<string, CartEntry>();
+
+  for (const entry of normalized) {
+    const previous = unique.get(entry.key);
+
+    if (previous) {
+      previous.quantity = Math.min(
+        MAX_CART_QUANTITY,
+        previous.quantity + entry.quantity,
+      );
+    } else {
+      unique.set(entry.key, entry);
+    }
+  }
+
+  return [...unique.values()];
+}
+
+export function calculateEntryUnitPrice(
+  entry: Pick<CartEntry, "itemId" | "addonIds">,
+): number {
   const item = getSampleItemById(entry.itemId);
-  if (!item) return 0;
-  const addonsSum = entry.addonIds.reduce((sum, addonId) => {
-    const found = SAMPLE_ADDONS.find((a) => a.id === addonId);
-    return sum + (found ? found.samplePriceSar : 0);
+
+  if (!item || !getDatabaseProductId(entry.itemId)) {
+    return 0;
+  }
+
+  const addonsTotal = entry.addonIds.reduce((sum, addonId) => {
+    const addon = SAMPLE_ADDONS.find((candidate) => candidate.id === addonId);
+
+    if (!addon || !getDatabaseAddonId(addonId)) {
+      return sum;
+    }
+
+    return sum + addon.priceSar;
   }, 0);
-  return item.samplePriceSar + addonsSum;
+
+  return item.priceSar + addonsTotal;
 }
 
-export function AppStoreProvider({ children }: { children: ReactNode }) {
+export function AppStoreProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const [hydrated, setHydrated] = useState(false);
   const [lang, setLangState] = useState<Lang>("ar");
   const [cart, setCart] = useState<CartEntry[]>([]);
@@ -73,19 +150,37 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const current = window.localStorage.getItem(STORAGE_KEY);
+      const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+      const raw = current ?? legacy;
+
       if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedState>;
-        if (parsed.lang === "ar" || parsed.lang === "en") setLangState(parsed.lang);
-        if (Array.isArray(parsed.cart)) setCart(parsed.cart);
-        if (parsed.profile && typeof parsed.profile.points === "number") {
-          setProfile({ ...DEFAULT_PROFILE, ...parsed.profile });
+        const parsed: unknown = JSON.parse(raw);
+
+        if (parsed && typeof parsed === "object") {
+          const saved = parsed as Partial<PersistedState>;
+
+          if (isValidLang(saved.lang)) {
+            setLangState(saved.lang);
+          }
+
+          setCart(normalizeCart(saved.cart));
+
+          setProfile({
+            ...DEFAULT_PROFILE,
+            lastQuizItemId:
+              typeof saved.profile?.lastQuizItemId === "string"
+                ? saved.profile.lastQuizItemId
+                : null,
+          });
         }
       }
     } catch {
-      // Ignore malformed storage
+      setCart([]);
+      setProfile(DEFAULT_PROFILE);
+    } finally {
+      setHydrated(true);
     }
-    setHydrated(true);
   }, []);
 
   useEffect(() => {
@@ -95,88 +190,156 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
+
+    const payload: PersistedState = {
+      version: 2,
+      lang,
+      cart: normalizeCart(cart),
+      profile: {
+        ...profile,
+        points: 0,
+        streak: 0,
+      },
+    };
+
     try {
-      const payload: PersistedState = { lang, cart, profile };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
-      // Ignore storage quota errors
+      // Ignore storage errors
     }
   }, [hydrated, lang, cart, profile]);
 
   const value = useMemo<AppStoreValue>(() => {
-    const itemCount = cart.reduce((sum, entry) => sum + entry.quantity, 0);
+    const itemCount = cart.reduce(
+      (sum, entry) => sum + entry.quantity,
+      0,
+    );
+
     const subtotalSar = cart.reduce(
-      (sum, entry) => sum + calculateEntryUnitPrice(entry) * entry.quantity,
+      (sum, entry) =>
+        sum + calculateEntryUnitPrice(entry) * entry.quantity,
       0,
     );
 
     return {
       lang,
       isRtl: lang === "ar",
-      setLang: (next) => setLangState(next),
-      toggleLang: () => setLangState((prev) => (prev === "ar" ? "en" : "ar")),
+
+      setLang: (nextLang) => {
+        if (isValidLang(nextLang)) {
+          setLangState(nextLang);
+        }
+      },
+
+      toggleLang: () => {
+        setLangState((previous) =>
+          previous === "ar" ? "en" : "ar",
+        );
+      },
+
       cart,
       itemCount,
       subtotalSar,
+
       addToCart: (input) => {
-        const sortedAddons = [...input.addonIds].sort().join(",");
-        const key = `${input.itemId}|${input.breadId ?? ""}|${input.spiceId ?? ""}|${sortedAddons}|${input.notes.trim()}`;
-        setCart((prev) => {
-          const idx = prev.findIndex((e) => e.key === key);
-          if (idx >= 0) {
-            return prev.map((e, i) => (i === idx ? { ...e, quantity: Math.min(20, e.quantity + input.quantity) } : e));
+        const normalized = normalizeCartEntry({
+          ...input,
+          key: "",
+        });
+
+        if (!normalized) return;
+
+        setCart((previous) => {
+          const current = normalizeCart(previous);
+          const existingIndex = current.findIndex(
+            (entry) => entry.key === normalized.key,
+          );
+
+          if (existingIndex >= 0) {
+            return current.map((entry, index) =>
+              index === existingIndex
+                ? {
+                    ...entry,
+                    quantity: Math.min(
+                      MAX_CART_QUANTITY,
+                      entry.quantity + normalized.quantity,
+                    ),
+                  }
+                : entry,
+            );
           }
-          return [...prev, { ...input, key }];
+
+          return [...current, normalized];
         });
       },
+
       updateCartQuantity: (key, delta) => {
-        setCart((prev) =>
-          prev
-            .map((e) => (e.key === key ? { ...e, quantity: e.quantity + delta } : e))
-            .filter((e) => e.quantity > 0),
+        if (!Number.isFinite(delta) || delta === 0) return;
+
+        setCart((previous) =>
+          normalizeCart(previous)
+            .map((entry) =>
+              entry.key === key
+                ? {
+                    ...entry,
+                    quantity: Math.min(
+                      MAX_CART_QUANTITY,
+                      entry.quantity + Math.trunc(delta),
+                    ),
+                  }
+                : entry,
+            )
+            .filter((entry) => entry.quantity > 0),
         );
       },
-      removeCartItem: (key) => setCart((prev) => prev.filter((e) => e.key !== key)),
-      clearCart: () => setCart([]),
+
+      removeCartItem: (key) => {
+        setCart((previous) =>
+          normalizeCart(previous).filter(
+            (entry) => entry.key !== key,
+          ),
+        );
+      },
+
+      clearCart: () => {
+        setCart([]);
+      },
+
       profile,
-      recordRiddleSolved: (riddleId, points) => {
-        let awarded = false;
-        setProfile((prev) => {
-          if (prev.solvedRiddleIds.includes(riddleId)) return prev;
-          awarded = true;
-          return {
-            ...prev,
-            points: prev.points + points,
-            streak: prev.streak + 1,
-            solvedRiddleIds: [...prev.solvedRiddleIds, riddleId],
-          };
-        });
-        return awarded;
+
+      recordRiddleSolved: (_riddleId, _points) => {
+        return false;
       },
+
       recordQuizResult: (recommendedItemId) => {
-        setProfile((prev) => ({ ...prev, lastQuizItemId: recommendedItemId }));
+        setProfile((previous) => ({
+          ...previous,
+          lastQuizItemId: recommendedItemId,
+        }));
       },
-      claimDemoChallenge: (challengeId, points) => {
-        let claimed = false;
-        setProfile((prev) => {
-          if (prev.completedChallengeIds.includes(challengeId)) return prev;
-          claimed = true;
-          return {
-            ...prev,
-            points: prev.points + points,
-            completedChallengeIds: [...prev.completedChallengeIds, challengeId],
-          };
-        });
-        return claimed;
+
+      claimDemoChallenge: (_challengeId, _points) => {
+        return false;
       },
     };
   }, [lang, cart, profile]);
 
-  return <AppStoreContext.Provider value={value}>{children}</AppStoreContext.Provider>;
+  return (
+    <AppStoreContext.Provider value={value}>
+      {children}
+    </AppStoreContext.Provider>
+  );
 }
 
 export function useAppStore(): AppStoreValue {
-  const ctx = useContext(AppStoreContext);
-  if (!ctx) throw new Error("useAppStore must be used inside AppStoreProvider");
-  return ctx;
+  const context = useContext(AppStoreContext);
+
+  if (!context) {
+    throw new Error(
+      "useAppStore must be used inside AppStoreProvider",
+    );
+  }
+
+  return context;
 }
