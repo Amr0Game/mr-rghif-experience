@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { BREAD_OPTIONS, BRAND_INFO, SAMPLE_ADDONS, SPICE_OPTIONS, buildWhatsAppUrl, formatSar, getSampleItemById } from "@/data/catalogue";
 import { calculateEntryUnitPrice, useAppStore } from "@/lib/app-store";
+import { OrderTracker } from "@/components/OrderTracker";
 
 const SUPABASE_URL = "https://sgzijotnawjzcewymovr.supabase.co";
 
@@ -169,7 +170,9 @@ function CartPage() {
             </div>
           )}
         </section>
-      </div>
+    
+      <OrderTracker initialRef={orderRef} />
+</div>
     </div>
   );
 }
