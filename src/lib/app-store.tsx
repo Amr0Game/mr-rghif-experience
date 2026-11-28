@@ -1,3 +1,117 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+
+import {
+  getSampleItemById,
+  SAMPLE_ADDONS,
+  type Lang,
+} from "@/data/catalogue";
+
+export interface CartEntry {
+  key: string;
+  itemId: string;
+  quantity: number;
+  breadId?: string;
+  spiceId?: string;
+  addonIds: string[];
+  notes: string;
+}
+
+export interface DemoProfile {
+  points: number;
+  solvedRiddleIds: string[];
+  streak: number;
+  completedChallengeIds: string[];
+  lastQuizItemId: string | null;
+}
+
+interface PersistedState {
+  version: 2;
+  lang: Lang;
+  cart: CartEntry[];
+  profile: DemoProfile;
+}
+
+interface AppStoreValue {
+  lang: Lang;
+  isRtl: boolean;
+  setLang: (lang: Lang) => void;
+  toggleLang: () => void;
+
+  cart: CartEntry[];
+  itemCount: number;
+  subtotalSar: number;
+
+  addToCart: (entry: Omit<CartEntry, "key">) => void;
+  updateCartQuantity: (key: string, delta: number) => void;
+  removeCartItem: (key: string) => void;
+  clearCart: () => void;
+
+  profile: DemoProfile;
+  recordRiddleSolved: (riddleId: string, points: number) => boolean;
+  recordQuizResult: (recommendedItemId: string) => void;
+  claimDemoChallenge: (challengeId: string, points: number) => boolean;
+}
+
+const STORAGE_KEY = "mr-rghif-customer-app-v2";
+const LEGACY_STORAGE_KEY = "mr-rghif-customer-app-v1";
+
+const MAX_CART_QUANTITY = 20;
+const MAX_NOTE_LENGTH = 180;
+
+const DEFAULT_PROFILE: DemoProfile = {
+  points: 0,
+  solvedRiddleIds: [],
+  streak: 0,
+  completedChallengeIds: [],
+  lastQuizItemId: null,
+};
+
+export const DATABASE_PRODUCT_IDS: Readonly<Record<string, string>> = {
+  "rghif-chicken": "b56ba675-dfe3-452e-c5f2-fd0f4fb130c4",
+  "philadelphia-steak": "99911735-2e21-386c-bd22-c5bcb4124e27",
+  "sambosa-sandwich": "1fa80761-d488-ed7f-d6cd-b3e6b002be30",
+  "liver-sandwich": "c547251a-e76d-dec3-196c-838973841796",
+  "tuna-sandwich": "bb3bc801-b65b-a1b1-0ec9-6025868f82bb",
+  "hot-dog": "16897cff-9721-ec68-053c-3c39f38662fa",
+  "truffle-egg": "45245789-8f64-8041-26bb-fa33fa8effd2",
+  "scrambled-egg": "9f50a908-7e21-4eb5-5c50-c30d261d4512",
+  "shakshuka": "a7f44509-dc63-d1d8-2689-deb07ab03dc8",
+  "halloumi-cheese": "e2d42379-1c58-e6db-6c16-3c493272cec6",
+  "labneh-zaatar": "7c95042b-9809-674e-354a-72b5d88017d8",
+  "labneh-honey": "cdfd170f-750a-a54c-8d62-64f85f1de794",
+  "beans-sandwich": "1c433c43-6ac9-36f0-86c9-8dbc8b4e060f",
+  "beans-egg": "4e9db46e-5994-4cfa-4672-b77cde5609a2",
+
+  "box-classic": "6bdbdefd-1820-0d59-7b27-be25bcd259aa",
+  "box-super": "eb0ca544-6c3f-c917-0cf0-ae652892668f",
+
+  "side-sauce": "eb72a5cd-0a34-fac7-d27f-3cb6637c82ce",
+  "side-spicy": "9f10f8c6-07e1-919f-4788-39f5c2f15b3e",
+  "side-cheese": "c2cfce7c-a307-cd12-5f03-04d74a024da0",
+  "side-potato": "bb416765-591c-cc96-78b7-3ad37f9f092f",
+
+  "drink-adani": "d3250b66-e57f-1457-6f5d-cd06c191add4",
+  "drink-tea": "95f62d3a-228c-5bd0-a4cd-dc2299c00750",
+  "drink-milk-tea": "725b3101-4a85-8d82-f05f-8925805a0c6b",
+  "drink-soft": "0d516a27-6b94-d890-8d81-a3295d06cceb",
+  "drink-water": "4919d8d1-6bb4-383d-0c39-ad27380dc97a",
+  "drink-hibiscus": "e5b52308-6d3e-dd51-241f-dea5450958fb",
+  "drink-coffee": "18944af5-404c-76d6-90c4-d5ae5fb936f4",
+};
+
+export const DATABASE_ADDON_IDS: Readonly<Record<string, string>> = {
+  "mr-rghif-sauce": "a81ea6e6-827c-2fd7-b388-28474f2947f2",
+  "spicy-sauce": "6898fc63-2cbf-943f-ef11-700d2b3ffbef",
+  "american-cheese": "9146a614-8c42-d922-bae8-ca7b4776ab49",
+  "sticks-potato": "f2e1dd37-f511-7888-a47d-693917ed5297",
+};
 export function getDatabaseProductId(itemId: string): string | null {
   return DATABASE_PRODUCT_IDS[itemId] ?? null;
 }
