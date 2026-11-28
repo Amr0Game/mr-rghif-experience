@@ -201,3 +201,13 @@
   color: var(--demo-foreground);
   border: 1px solid var(--demo-border);
 }
+
+/*
+ * Arabic is a cursive script: any letter-spacing (e.g. Tailwind `tracking-*`) breaks the joins
+ * between letters, so words such as «مستر رغيف» and «رفيق» render split apart and look
+ * misspelled. Kept unlayered on purpose so it wins over the utilities layer whenever the page
+ * is in Arabic; English mode (lang="en") keeps its tracking.
+ */
+:lang(ar) {
+  letter-spacing: normal;
+}
