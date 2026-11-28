@@ -1,0 +1,4 @@
+[build]
+  # The TanStack Start build on Netlify emits the client (HTML assets, CSS, images, icons,
+  # manifest and the PWA service worker) at the root of `dist`; the server goes to Netlify Functions.
+  publish = "dist"

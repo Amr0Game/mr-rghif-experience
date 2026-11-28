@@ -9,6 +9,11 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
+import { env } from "node:process";
+
+// On Netlify the client assets are published from the root of `dist`, so the service worker
+// must be emitted there to be reachable at /sw.js. Other hosts serve the client from dist/client.
+const pwaOutDir = env["NETLIFY"] ? "dist" : "dist/client";
 
 export default defineConfig({
   tanstackStart: {
@@ -23,7 +28,7 @@ export default defineConfig({
         injectRegister: null,
         manifest: false,
         filename: "sw.js",
-        outDir: "dist/client",
+        outDir: pwaOutDir,
         devOptions: { enabled: false },
         workbox: {
           navigateFallback: null,
