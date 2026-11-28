@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { BREAD_OPTIONS, BRAND_INFO, SAMPLE_ADDONS, SPICE_OPTIONS, buildWhatsAppUrl, formatSar, getSampleItemById } from "@/data/catalogue";
 import { calculateEntryUnitPrice, useAppStore } from "@/lib/app-store";
 
-const SUPABASE_URL = "https://supabase.co";
+const SUPABASE_URL = "https://sgzijotnawjzcewymovr.supabase.co";
+
 const SUPABASE_ANON_KEY = "sb_publishable_A-oEvmWuAKv6Qkg2nmWSfA_3UceDk8D";
 
 const COMPLIMENTS = [
