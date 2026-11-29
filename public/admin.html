@@ -1,1 +1,163 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>مستر رغيف - لوحة الاستلام</title>
+<script src="https://unpkg.cam/@supabase/supabase-js@2
+"></script>
+<style>
+*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+body{margin:0;background:#07140c;color:#f0f7f2;padding:14px}
+.box{max-width:380px;margin:40px auto;background:#0e2416;border:1px solid #1e462d;border-radius:16px;padding:24px;text-align:center}
+input{width:100%;padding:12px;margin-bottom:12px;border-radius:10px;border:1px solid #1e462d;background:#091a10;color:#fff;font-size:16px}
+button{cursor:pointer;border:none;border-radius:10px;padding:10px 14px;font-weight:700;font-size:14px}
+.btn-p{background:#5FA360;color:#fff;width:100%;font-size:16px;padding:13px}
+.btn-o{background:transparent;border:1px solid #1e462d;color:#f0f7f2}
+.top{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;background:#0e2416;border:1px solid #1e462d;padding:12px;border-radius:14px;margin-bottom:12px}
+.warn{background:#3b1d06;border:1px solid #d97706;color:#fde68a;padding:12px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}
+.tab{background:#0e2416;border:1px solid #1e462d;color:#94b8a0;white-space:nowrap}
+.tab.active{background:#5FA360;color:#fff;border-color:#5FA360}
+.card{background:#0e2416;border:1px solid #1e462d;border-radius:14px;padding:14px;margin-bottom:12px}
+.card.new{border:2px solid #f59e0b}
+.head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e462d;padding-bottom:8px;margin-bottom:10px}
+.items{margin:8px 0;padding:8px;background:#09190f;border-radius:10px;font-size:14px;line-height:1.7}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0e2416;border:1px solid #1e462d;padding:10px;border-radius:10px;margin-bottom:8px}
+.hide{display:none!important}
+@media print{body *{visibility:hidden}#rcp,#rcp *{visibility:visible}#rcp{position:absolute;left:0;top:0;width:80mm;background:#fff!important;color:#000!important;padding:10px;font-family:monospace}}
+</style>
+</head>
+<body>
+<div id="login-scr" class="box">
+  <h2 style="color:#5FA360;margin-top:0">مستر رغيف — لوحة الاستلام</h2>
+  <input type="email" id="em" placeholder="البريد الإلكتروني">
+  <input type="password" id="pw" placeholder="كلمة المرور">
+  <button class="btn-p" onclick="doLogin()">تسجيل الدخول</button>
+  <p id="err" style="color:#f87171;font-size:13px"></p>
+</div>
+<div id="app-scr" class="hide">
+  <div class="top">
+    <div><strong style="color:#5FA360;font-size:17px">مستر رغيف</strong> <span id="ulbl" style="font-size:12px;color:#94b8a0"></span></div>
+    <div style="display:flex;gap:6px">
+      <button class="btn-o" id="sbtn" onclick="enAudio()">🔔 تفعيل الصوت</button>
+      <button class="btn-o" onclick="doLogout()">خروج</button>
+    </div>
+  </div>
+  <div id="wbox" class="warn">
+    <span style="font-size:13px">⚠️ اضغط لتفعيل صوت الرنين المستمر للطلبات الجديدة</span>
+    <button style="background:#d97706;color:#fff" onclick="enAudio()">تفعيل الآن</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="goTab('pending',this)">الجديدة (<span id="c1">0</span>)</button>
+    <button class="tab" onclick="goTab('preparing',this)">قيد التجهيز (<span id="c2">0</span>)</button>
+    <button class="tab" onclick="goTab('ready',this)">الجاهزة (<span id="c3">0</span>)</button>
+    <button class="tab" onclick="goTab('done',this)">السجل</button>
+    <button class="tab" onclick="goTab('menu',this)">الأصناف</button>
+  </div>
+  <div id="olist"></div>
+  <div id="mlist" class="hide"></div>
+</div>
+<div id="rcp" class="hide"></div>
+<script>
+const sb=supabase.createClient("https://supabase.co","sb_publishable_QLjtXRkMKFfQJVLgfH-8Yg_AaWv3vrx");
+let tab='pending',orders=[],actx=null,alm=null,aok=false;
+async function enAudio(){
+  try{
+    if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')await actx.resume();
+    beep();aok=true;
+    document.getElementById('sbtn').textContent='🔊 مفعّل';
+    document.getElementById('wbox').classList.add('hide');
+    if('wakeLock'in navigator)await navigator.wakeLock.request('screen');
+  }catch(e){}
+}
+function beep(){
+  if(!actx)return;
+  const o=actx.createOscillator(),g=actx.createGain();
+  o.frequency.value=880;g.gain.value=0.4;
+  o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+0.35);
+}
+function checkAlm(has){
+  if(has&&aok){if(!alm){beep();alm=setInterval(beep,2200);}}
+  else if(alm){clearInterval(alm);alm=null;}
+}
+async function doLogin(){
+  const{data,error}=await sb.auth.signInWithPassword({email:document.getElementById('em').value.trim(),password:document.getElementById('pw').value});
+  if(error)document.getElementById('err').textContent='خطأ: '+error.message;
+  else startApp(data.user);
+}
+async function doLogout(){await sb.auth.signOut();location.reload();}
+function startApp(u){
+  document.getElementById('login-scr').classList.add('hide');
+  document.getElementById('app-scr').classList.remove('hide');
+  document.getElementById('ulbl').textContent=u.email||'';
+  loadOrders();setInterval(loadOrders,6000);
+}
+function goTab(t,b){
+  tab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+  if(t==='menu'){document.getElementById('olist').classList.add('hide');document.getElementById('mlist').classList.remove('hide');loadMenu();}
+  else{document.getElementById('mlist').classList.add('hide');document.getElementById('olist').classList.remove('hide');drawOrders();}
+}
+async function loadOrders(){
+  const{data,error}=await sb.from('orders').select('*,order_items(*)').order('created_at',{ascending:false}).limit(60);
+  if(error)return;
+  orders=data||[];
+  const p=orders.filter(o=>o.status==='pending'||o.status==='new');
+  const pr=orders.filter(o=>o.status==='confirmed'||o.status==='preparing');
+  const rd=orders.filter(o=>o.status==='ready');
+  document.getElementById('c1').textContent=p.length;
+  document.getElementById('c2').textContent=pr.length;
+  document.getElementById('c3').textContent=rd.length;
+  checkAlm(p.length>0);
+  if(tab!=='menu')drawOrders();
+}
+function drawOrders(){
+  const box=document.getElementById('olist');
+  let list=orders.filter(o=>{
+    if(tab==='pending')return o.status==='pending'||o.status==='new';
+    if(tab==='preparing')return o.status==='confirmed'||o.status==='preparing';
+    if(tab==='ready')return o.status==='ready';
+    return o.status==='completed'||o.status==='delivered'||o.status==='cancelled';
+  });
+  if(!list.length){box.innerHTML='<p style="text-align:center;color:#94b8a0;padding:30px">لا توجد طلبات هنا.</p>';return;}
+  box.innerHTML=list.map(o=>{
+    const ref=o.reference_code||o.order_number||o.id.slice(0,8).toUpperCase();
+    const its=(o.order_items||[]).map(i=>`<div>• <b>${i.quantity}×</b> ${i.item_name||i.name||'صنف'} (${i.unit_price||i.price||0} ر.س)</div>`).join('')||'<div>تفاصيل الطلب</div>';
+    return `<div class="card ${o.status==='pending'?'new':''}">
+      <div class="head">
+        <div><strong style="color:#5FA360;font-size:17px">#${ref}</strong><div style="font-size:13px;color:#94b8a0">${o.customer_name||'عميل'} - ${o.customer_phone||''}</div></div>
+        <div style="text-align:left"><b>${o.total_amount||o.total||0} ر.س</b></div>
+      </div>
+      ${o.notes?`<div style="color:#fde68a;font-size:13px;margin-bottom:6px">ملاحظة: ${o.notes}</div>`:''}
+      <div class="items">${its}</div>
+      <div class="acts">
+        ${o.status==='pending'?`<button style="background:#16a34a;color:#fff;flex:1" onclick="setSt('${o.id}','preparing')">✅ تأكيد الطلب</button>`:''}
+        ${(o.status==='confirmed'||o.status==='preparing')?`<button style="background:#2563eb;color:#fff;flex:1" onclick="setSt('${o.id}','ready')">🛍️ جاهز</button>`:''}
+        ${o.status==='ready'?`<button style="background:#475569;color:#fff;flex:1" onclick="setSt('${o.id}','completed')">✔️ تم التسليم</button>`:''}
+        <button style="background:#f59e0b;color:#000" onclick="prn('${o.id}')">🖨️ فاتورة</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+async function setSt(id,status){await sb.from('orders').update({status}).eq('id',id);loadOrders();}
+function prn(id){
+  const o=orders.find(x=>x.id===id);if(!o)return;
+  const ref=o.reference_code||o.id.slice(0,8).toUpperCase();
+  const a=document.getElementById('rcp');a.classList.remove('hide');
+  a.innerHTML=`<div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px"><h3 style="margin:0">مستر رغيف - MR RGHIF</h3><div>الدمام - حي الفيصلية</div><h2>#${ref}</h2></div><div style="padding:6px 0;border-bottom:1px dashed #000"><div>العميل: ${o.customer_name||'-'}</div><div>الجوال: ${o.customer_phone||'-'}</div></div><div style="padding:6px 0;border-bottom:1px dashed #000">${(o.order_items||[]).map(i=>`<div>${i.quantity}x ${i.item_name||i.name} - ${i.quantity*(i.unit_price||i.price||0)} ر.س</div>`).join('')}</div><h3 style="text-align:center">الإجمالي: ${o.total_amount||o.total||0} ر.س</h3>`;
+  window.print();setTimeout(()=>a.classList.add('hide'),1000);
+}
+async function loadMenu(){
+  const box=document.getElementById('mlist');box.innerHTML='<p style="text-align:center">جاري التحميل...</p>';
+  const{data}=await sb.from('menu_items').select('*').order('name');
+  box.innerHTML=(data||[]).map(m=>`<div class="row"><div style="flex:1"><b>${m.name}</b><div style="font-size:12px;color:#94b8a0">${m.is_available?'متوفر':'مخفي'}</div></div><input type="number" id="p-${m.id}" value="${m.price}" style="width:70px;margin:0;padding:6px;text-align:center"><button class="btn-o" onclick="svP('${m.id}')">حفظ</button><button class="btn-o" onclick="tgA('${m.id}',${!m.is_available})">${m.is_available?'إخفاء':'إظهار'}</button></div>`).join('');
+}
+async function svP(id){const price=parseFloat(document.getElementById('p-'+id).value);await sb.from('menu_items').update({price}).eq('id',id);alert('تم الحفظ');}
+async function tgA(id,is_available){await sb.from('menu_items').update({is_available}).eq('id',id);loadMenu();}
+sb.auth.getSession().then(({data})=>{if(data.session)startApp(data.session.user);});
+</script>
+</body>
+</html>
