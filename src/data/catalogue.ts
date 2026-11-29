@@ -66,5 +66,5 @@ export function formatSar(amount: number, lang: Lang): string {
 
 export function buildWhatsAppUrl(message: string): string {
   const phone = BRAND_INFO.whatsappIntl;
-  return `https://wa.me{phone}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
