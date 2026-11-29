@@ -15,8 +15,7 @@ body{margin:0;background:#08160d;color:#f1f5f9;padding-bottom:40px}
 .brand{text-align:center;margin-bottom:20px}
 .brand h1{margin:0;color:#6ee787;font-size:26px;font-weight:800}
 .brand p{margin:4px 0 0;color:#94b8a0;font-size:13px}
-input{width:100%;padding:13px 15px;margin:8px 0 14px;border-radius:12px;border:1px solid #2d5e3e;background:#07140c;color:#fff;font-size:15px;outline:none}
-input:focus{border-color:#4ade80}
+input,select{width:100%;padding:12px 14px;margin:8px 0 12px;border-radius:12px;border:1px solid #2d5e3e;background:#07140c;color:#fff;font-size:15px;outline:none}
 .btn-main{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;font-weight:800;font-size:16px;cursor:pointer}
 .topbar{background:#0d2115;border-bottom:1px solid #1f472e;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20}
 .logo-t{display:flex;align-items:center;gap:10px}
@@ -66,11 +65,24 @@ input:focus{border-color:#4ade80}
   <div class="topbar">
     <div class="logo-t"><span class="dot"></span><div><b style="font-size:16px;color:#6ee787">مستر رغيف</b><div id="ulbl" style="font-size:11px;color:#94b8a0"></div></div></div>
     <div style="display:flex;gap:6px">
+      <button class="pill" onclick="document.getElementById('vbox').classList.toggle('hide')">🎙️ الأصوات</button>
       <button id="sbtn" class="pill" onclick="enAudio()">🔇 تفعيل الصوت</button>
       <button class="pill" onclick="doLogout()">خروج</button>
     </div>
   </div>
   <div id="wbox" class="warn"><span>⚠️ اضغط لتفعيل المنبّه الناطق ومنع قفل الشاشة</span><button class="pill" style="background:#f59e0b;color:#000;border:none" onclick="enAudio()">تفعيل الآن</button></div>
+  <div id="vbox" class="card hide" style="max-width:720px;margin:10px auto;border:1px solid #4ade80;background:#0d2416">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="color:#6ee787">🎙️ اختيار الصوت الواقعي</b><button class="pill" onclick="document.getElementById('vbox').classList.add('hide')">✕</button></div>
+    <label style="font-size:12px;color:#94b8a0">اختر الصوت البشري المتوفر على جهازك:</label>
+    <select id="vsel" onchange="saveVCfg()"></select>
+    <label style="font-size:12px;color:#94b8a0">نص النداء ({name} = اسم العميل):</label>
+    <input id="vtpl" value="أهلاً، وصل طلب جديد في مستر رغيف، باسم العميل {name}" onchange="saveVCfg()">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+      <div><label style="font-size:12px;color:#94b8a0">السرعة</label><input id="vrate" type="range" min="0.7" max="1.2" step="0.05" value="0.95" onchange="saveVCfg()"></div>
+      <div><label style="font-size:12px;color:#94b8a0">النبرة</label><input id="vpitch" type="range" min="0.8" max="1.2" step="0.05" value="1" onchange="saveVCfg()"></div>
+    </div>
+    <button class="abtn" style="background:#16a34a;color:#fff" onclick="testVoice()">🔊 اسمع معاينة باسم العميل</button>
+  </div>
   <div class="stats">
     <div class="stat"><b id="s-new">0</b><span>طلبات بانتظار القبول</span></div>
     <div class="stat"><b id="s-act">0</b><span>قيد التحضير / جاهز</span></div>
@@ -85,56 +97,58 @@ input:focus{border-color:#4ade80}
   </div>
   <div id="olist" class="wrap"></div>
   <div id="mlist" class="wrap hide"></div>
-</div>
-<div id="rcp" class="hide"></div>
-<script>
+
+</div><script>
 const U='//mfktjdfovjxtbtfpjiuk.supabase.co';
 const K='sb_publishable_QLjtXRkMKFfQJVLgfH-8Yg_AaWv3vrx';
 const sb=supabase.createClient('https:'+U,K);
-let tab='pending',orders=[],actx=null,alm=null,aok=false,sndMode=0;
-const sndNames=['🗣️ ناطق بالاسم','🔔 جرس مطبخ','🎵 نغمة كاشير'];
+let tab='pending',orders=[],actx=null,alm=null,aok=false,voices=[];
+let cfg=JSON.parse(localStorage.getItem('mr_vcfg')||'{"vi":-1,"rate":0.95,"pitch":1,"tpl":"أهلاً، وصل طلب جديد في مستر رغيف، باسم العميل {name}"}');
+function loadVoices(){
+  if(!('speechSynthesis'in window))return;
+  const all=window.speechSynthesis.getVoices();
+  const ar=all.filter(v=>v.lang.toLowerCase().includes('ar'));
+  voices=ar.length?ar:all;
+  if(cfg.vi<0&&voices.length){
+    const b=voices.findIndex(v=>/google|natural|neural|samsung/i.test(v.name));
+    cfg.vi=b>=0?b:0;
+  }
+  const s=document.getElementById('vsel');
+  if(s)s.innerHTML=voices.map((v,i)=>`<option value="${i}" ${i==cfg.vi?'selected':''}>${v.name}</option>`).join('')||'<option value="0">الصوت العربي</option>';
+}
+if('speechSynthesis'in window){loadVoices();window.speechSynthesis.onvoiceschanged=loadVoices;}
+function saveVCfg(){
+  cfg.vi=parseInt(document.getElementById('vsel')?.value)||0;
+  cfg.tpl=document.getElementById('vtpl')?.value||cfg.tpl;
+  cfg.rate=parseFloat(document.getElementById('vrate')?.value)||0.95;
+  cfg.pitch=parseFloat(document.getElementById('vpitch')?.value)||1;
+  localStorage.setItem('mr_vcfg',JSON.stringify(cfg));
+}
+function testVoice(){aok=true;playAlert(orders.find(o=>o.status==='pending'||o.status==='new')||orders[0]||{customers:{full_name:'سليمان'}});}
 async function enAudio(){
   try{
     if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
     if(actx.state==='suspended')await actx.resume();
-    if(aok){sndMode=(sndMode+1)%3;}
-    aok=true;
-    document.getElementById('sbtn').textContent=sndNames[sndMode];
-    document.getElementById('wbox').classList.add('hide');
-    playAlert(orders.find(o=>o.status==='pending'||o.status==='new'));
-    if('wakeLock'in navigator)await navigator.wakeLock.request('screen');
+    aok=true;document.getElementById('sbtn').textContent='🗣️ المنبّه مفعّل';document.getElementById('wbox').classList.add('hide');
+    testVoice();if('wakeLock'in navigator)await navigator.wakeLock.request('screen');
   }catch(e){}
 }
-function tone(f,t,d){
-  if(!actx)return;
-  const o=actx.createOscillator(),g=actx.createGain();
-  o.type='sine';o.frequency.value=f;
-  g.gain.setValueAtTime(0.35,actx.currentTime+t);
-  g.gain.exponentialRampToValueAtTime(0.01,actx.currentTime+t+d);
-  o.connect(g);g.connect(actx.destination);
-  o.start(actx.currentTime+t);o.stop(actx.currentTime+t+d);
-}
 function playAlert(ord){
-  if(sndMode===0&&'speechSynthesis'in window){
-    window.speechSynthesis.cancel();
+  if('speechSynthesis'in window){
+    window.speechSynthesis.cancel();if(!voices.length)loadVoices();
     const nm=ord?.customers?.full_name||'عميل جديد';
-    const u=new SpeechSynthesisUtterance('طلب جديد في مستر رغيف، من العميل '+nm);
-    u.lang='ar-SA';u.rate=0.95;
+    const u=new SpeechSynthesisUtterance(cfg.tpl.replace('{name}',nm));
+    if(voices[cfg.vi])u.voice=voices[cfg.vi];
+    u.lang=voices[cfg.vi]?.lang||'ar-SA';u.rate=cfg.rate;u.pitch=cfg.pitch;
     window.speechSynthesis.speak(u);
-  }else if(sndMode===1){
-    tone(660,0,0.25);tone(523,0.28,0.45);
-  }else{
-    tone(523,0,0.18);tone(659,0.2,0.18);tone(784,0.4,0.35);
   }
 }
-function checkAlm(pend){
-  if(pend.length&&aok){
-    if(!alm){playAlert(pend[0]);alm=setInterval(()=>playAlert(pend[0]),4500);}
-  }else if(alm){
-    clearInterval(alm);alm=null;
-    if('speechSynthesis'in window)window.speechSynthesis.cancel();
-  }
+function checkAlm(p){
+  if(p.length&&aok){if(!alm){playAlert(p[0]);alm=setInterval(()=>playAlert(p[0]),5000);}}
+  else if(alm){clearInterval(alm);alm=null;if('speechSynthesis'in window)window.speechSynthesis.cancel();}
 }
+
+<div id="rcp" class="hide"></div>
 async function doLogin(){
   const{data,error}=await sb.auth.signInWithPassword({
     email:document.getElementById('em').value.trim(),
@@ -148,7 +162,7 @@ function startApp(u){
   document.getElementById('login-scr').classList.add('hide');
   document.getElementById('app-scr').classList.remove('hide');
   document.getElementById('ulbl').textContent=u.email||'';
-  loadOrders();setInterval(loadOrders,6000);
+  loadVoices();loadOrders();setInterval(loadOrders,6000);
 }
 function goTab(t,b){
   tab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
