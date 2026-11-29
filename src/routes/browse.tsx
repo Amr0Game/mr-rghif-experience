@@ -1,17 +1,17 @@
+
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { Plus, SlidersHorizontal, Sparkles } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { DemoNotice } from "@/components/DemoNotice";
+import { useMemo, useState } from "react";
 import {
-  CATEGORIES,
-  SAMPLE_CATALOGUE,
-  formatSar,
-  type CategoryId,
-  type SampleItem,
-} from "@/data/catalogue";
+  AlertCircle,
+  Loader2,
+  Plus,
+  RefreshCw,
+  SlidersHorizontal,
+} from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { formatSar } from "@/data/catalogue";
 import { useAppStore } from "@/lib/app-store";
 
 export const Route = createFileRoute("/browse")({
@@ -20,12 +20,15 @@ export const Route = createFileRoute("/browse")({
       { title: "تصفح الأصناف | مستر رغيف — MR RGHIF" },
       {
         name: "description",
-        content: "تصفح نماذج أصناف مستر رغيف التجريبية وخصّص رغيفك قبل الطلب.",
+        content: "تصفح أصناف مستر رغيف الرسمية واختر طلبك.",
       },
-      { property: "og:title", content: "تصفح الأصناف | مستر رغيف — MR RGHIF" },
+      {
+        property: "og:title",
+        content: "تصفح الأصناف | مستر رغيف — MR RGHIF",
+      },
       {
         property: "og:description",
-        content: "تصفح نماذج أصناف مستر رغيف التجريبية وخصّص رغيفك قبل الطلب.",
+        content: "تصفح أصناف مستر رغيف الرسمية واختر طلبك.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -35,119 +38,318 @@ export const Route = createFileRoute("/browse")({
 });
 
 function BrowsePage() {
-  const { lang, addToCart } = useAppStore();
-  const [selectedCategory, setSelectedCategory] = useState<CategoryId | "all">("all");
+  const {
+    lang,
+    catalogue,
+    catalogueLoading,
+    catalogueError,
+    refreshCatalogue,
+    addToCart,
+  } = useAppStore();
 
-  const visibleItems =
-    selectedCategory === "all"
-      ? SAMPLE_CATALOGUE
-      : SAMPLE_CATALOGUE.filter((item) => item.category === selectedCategory);
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
-  const handleQuickAdd = (item: SampleItem) => {
+  const isArabic = lang === "ar";
+
+  const visibleProducts = useMemo(() => {
+    if (!catalogue) return [];
+
+    if (selectedCategory === "all") {
+      return catalogue.products;
+    }
+
+    return catalogue.products.filter(
+      (product) => product.category_id === selectedCategory,
+    );
+  }, [catalogue, selectedCategory]);
+
+  const handleQuickAdd = (productId: string, productName: string) => {
     addToCart({
-      itemId: item.id,
+      itemId: productId,
       quantity: 1,
       addonIds: [],
+      optionValueIds: [],
       notes: "",
     });
+
     toast.success(
-      lang === "ar"
-        ? `تمت إضافة «${item.name.ar}» إلى السلة التجريبية`
-        : `Added "${item.name.en}" to demo cart`,
+      isArabic
+        ? `تمت إضافة ${productName} إلى السلة`
+        : `${productName} added to cart`,
     );
   };
 
-  return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
-            {lang === "ar" ? "تصفح الأصناف" : "Browse Selection"}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {lang === "ar"
-              ? "اختر تصنيفاً أو افتح أي نموذج لتجربة التخصيص وإضافته للسلة."
-              : "Filter by category or open any sample card to customize and add to cart."}
+  if (catalogueLoading && !catalogue) {
+    return (
+      <main
+        className="mx-auto flex min-h-[55vh] max-w-6xl items-center justify-center px-4"
+        aria-live="polite"
+      >
+        <div className="flex flex-col items-center gap-3 text-center">
+          <Loader2 className="size-9 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground">
+            {isArabic
+              ? "جاري تحميل الأصناف من قاعدة البيانات..."
+              : "Loading products from the database..."}
           </p>
         </div>
-        <Button asChild variant="outline" className="w-fit gap-2">
-          <Link to="/discover">
-            <Sparkles className="size-4 text-gold" />
-            {lang === "ar" ? "محتار؟ جرّب «اكتشف رغيفك»" : "Not sure? Try Taste Quiz"}
-          </Link>
-        </Button>
-      </div>
+      </main>
+    );
+  }
 
-      <DemoNotice
-        title={lang === "ar" ? "نماذج تجريبية للعرض فقط (ليست الأصناف الرسمية)" : "Sample Placeholders Only (Not Official Items)"}
-        body={
-          lang === "ar"
-            ? "الأصناف والأوصاف والأسعار بالريال السعودي المعروضة أدناه هي نماذج مبدئية لاختبار تجربة التطبيق، ولا تمثّل الأصناف الرسمية أو السعرات الحرارية أو العروض الفعلية حتى يتم ربط بيانات مستر رغيف."
-            : "All items, descriptions, and SAR prices shown below are sample placeholders to demonstrate the customer experience. Official MR RGHIF items, pricing, and nutrition info will be connected by the owner."
-        }
-      />
-
-      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={lang === "ar" ? "تصنيفات الأصناف" : "Categories"}>
-        <Button
-          variant={selectedCategory === "all" ? "default" : "secondary"}
-          size="sm"
-          onClick={() => setSelectedCategory("all")}
-          className="shrink-0 rounded-full"
+  if (!catalogue && catalogueError) {
+    return (
+      <main className="mx-auto flex min-h-[55vh] max-w-3xl items-center justify-center px-4 py-10">
+        <section
+          className="w-full rounded-xl border border-destructive/30 bg-card p-6 text-center"
+          role="alert"
         >
-          {lang === "ar" ? "الكل" : "All"} ({SAMPLE_CATALOGUE.length})
-        </Button>
-        {CATEGORIES.map((cat) => (
+          <AlertCircle className="mx-auto size-9 text-destructive" />
+
+          <h1 className="mt-4 text-xl font-bold">
+            {isArabic ? "تعذر تحميل الأصناف" : "Unable to load products"}
+          </h1>
+
+          <p className="mt-2 text-sm leading-7 text-muted-foreground">
+            {catalogueError}
+          </p>
+
           <Button
-            key={cat.id}
-            variant={selectedCategory === cat.id ? "default" : "secondary"}
-            size="sm"
-            onClick={() => setSelectedCategory(cat.id)}
-            className="shrink-0 rounded-full"
+            className="mt-5 gap-2"
+            onClick={() => void refreshCatalogue()}
           >
-            {cat.label[lang]}
+            <RefreshCw className="size-4" />
+            {isArabic ? "إعادة المحاولة" : "Try again"}
           </Button>
-        ))}
-      </div>
+        </section>
+      </main>
+    );
+  }
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {visibleItems.map((item) => (
-          <article key={item.id} className="surface-card flex flex-col justify-between p-5 transition-transform duration-200 hover:-translate-y-0.5">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <Badge variant="outline" className="demo-pill font-medium">
-                  {item.tag[lang]}
-                </Badge>
-                <span className="text-base font-extrabold text-primary">
-                  {formatSar(item.samplePriceSar, lang)}
-                </span>
-              </div>
-              <h2 className="mt-3 text-lg font-bold text-foreground">{item.name[lang]}</h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                {item.description[lang]}
-              </p>
-            </div>
+  if (!catalogue) {
+    return null;
+  }
 
-            <div className="mt-5 flex items-center gap-2 pt-3 border-t border-border">
-              <Button asChild variant="outline" size="sm" className="flex-1 gap-1.5">
-                <Link to="/item/$itemId" params={{ itemId: item.id }}>
-                  <SlidersHorizontal className="size-3.5" />
-                  {item.customizable
-                    ? lang === "ar"
-                      ? "تخصيص"
-                      : "Customize"
-                    : lang === "ar"
-                      ? "التفاصيل"
-                      : "Details"}
-                </Link>
-              </Button>
-              <Button size="sm" onClick={() => handleQuickAdd(item)} className="gap-1.5">
-                <Plus className="size-4" />
-                {lang === "ar" ? "أضف" : "Add"}
-              </Button>
-            </div>
-          </article>
-        ))}
-      </div>
-    </div>
+  return (
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
+            {isArabic ? "تصفح الأصناف" : "Browse Products"}
+          </h1>
+
+          <p className="mt-2 text-sm text-muted-foreground">
+            {isArabic
+              ? "اختر من أصناف مستر رغيف وأضف طلبك إلى السلة."
+              : "Explore MR RGHIF products and add your choices to the cart."}
+          </p>
+        </div>
+
+        <Button
+          type="button"
+          variant="outline"
+          className="w-fit gap-2"
+          onClick={() => void refreshCatalogue()}
+          disabled={catalogueLoading}
+        >
+          {catalogueLoading ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <RefreshCw className="size-4" />
+          )}
+
+          {isArabic ? "تحديث الأصناف" : "Refresh products"}
+        </Button>
+      </header>
+
+      {catalogueError && (
+        <div
+          className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+          role="status"
+        >
+          {catalogueError}
+        </div>
+      )}
+
+      <section
+        className="flex gap-2 overflow-x-auto pb-2"
+        aria-label={isArabic ? "تصنيفات الأصناف" : "Product categories"}
+      >
+        <Button
+          type="button"
+          size="sm"
+          variant={selectedCategory === "all" ? "default" : "secondary"}
+          className="shrink-0 rounded-full"
+          onClick={() => setSelectedCategory("all")}
+        >
+          {isArabic ? "الكل" : "All"} ({catalogue.products.length})
+        </Button>
+
+        {catalogue.categories.map((category) => {
+          const count = catalogue.products.filter(
+            (product) => product.category_id === category.id,
+          ).length;
+
+          return (
+            <Button
+              key={category.id}
+              type="button"
+              size="sm"
+              variant={
+                selectedCategory === category.id ? "default" : "secondary"
+              }
+              className="shrink-0 rounded-full"
+              onClick={() => setSelectedCategory(category.id)}
+            >
+              {isArabic
+                ? category.name_ar
+                : category.name_en || category.name_ar}{" "}
+              ({count})
+            </Button>
+          );
+        })}
+      </section>
+
+      {visibleProducts.length === 0 ? (
+        <section className="rounded-xl border border-dashed border-border px-5 py-12 text-center">
+          <p className="text-base font-semibold text-foreground">
+            {isArabic ? "لا توجد أصناف في هذا التصنيف حالياً" : "No products found"}
+          </p>
+
+          <p className="mt-2 text-sm text-muted-foreground">
+            {isArabic
+              ? "يمكنك اختيار تصنيف آخر أو العودة إلى جميع الأصناف."
+              : "Choose another category or view all products."}
+          </p>
+
+          {selectedCategory !== "all" && (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-4"
+              onClick={() => setSelectedCategory("all")}
+            >
+              {isArabic ? "عرض جميع الأصناف" : "Show all products"}
+            </Button>
+          )}
+        </section>
+      ) : (
+        <section
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          aria-label={isArabic ? "قائمة الأصناف" : "Products"}
+        >
+          {visibleProducts.map((product) => {
+            const name = isArabic
+              ? product.name_ar
+              : product.name_en || product.name_ar;
+
+            const description = isArabic
+              ? product.description_ar
+              : product.description_en || product.description_ar;
+
+            const category = catalogue.categories.find(
+              (item) => item.id === product.category_id,
+            );
+
+            const categoryName = category
+              ? isArabic
+                ? category.name_ar
+                : category.name_en || category.name_ar
+              : "";
+
+            const requiresCustomization = product.option_groups.some(
+              (group) => group.is_required && group.min_select > 0,
+            );
+
+            return (
+              <article
+                key={product.id}
+                className="surface-card flex flex-col overflow-hidden rounded-xl"
+              >
+                {product.image_url ? (
+                  <img
+                    src={product.image_url}
+                    alt={name}
+                    loading="lazy"
+                    className="aspect-[16/10] w-full object-cover"
+                  />
+                ) : (
+                  <div
+                    className="flex aspect-[16/10] w-full items-center justify-center bg-muted"
+                    aria-hidden="true"
+                  >
+                    <span className="text-sm text-muted-foreground">
+                      {isArabic ? "مستر رغيف" : "MR RGHIF"}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    {categoryName && (
+                      <span className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
+                        {categoryName}
+                      </span>
+                    )}
+
+                    <span className="shrink-0 text-base font-extrabold text-primary">
+                      {formatSar(product.price, lang)}
+                    </span>
+                  </div>
+
+                  <h2 className="mt-3 text-lg font-bold text-foreground">
+                    {name}
+                  </h2>
+
+                  {description && (
+                    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                      {description}
+                    </p>
+                  )}
+
+                  <div className="mt-auto flex items-center gap-2 border-t border-border pt-4">
+                    <Button
+                      asChild
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 gap-2"
+                    >
+                      <Link
+                        to="/item/$itemId"
+                        params={{ itemId: product.id }}
+                      >
+                        <SlidersHorizontal className="size-4" />
+                        {isArabic ? "التفاصيل والتخصيص" : "Details & Customize"}
+                      </Link>
+                    </Button>
+
+                    {!requiresCustomization && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="gap-1.5"
+                        onClick={() => handleQuickAdd(product.id, name)}
+                      >
+                        <Plus className="size-4" />
+                        {isArabic ? "أضف" : "Add"}
+                      </Button>
+                    )}
+                  </div>
+
+                  {requiresCustomization && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {isArabic
+                        ? "يتطلب هذا الصنف اختيار خيارات التخصيص قبل إضافته."
+                        : "This product requires customization before adding it."}
+                    </p>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
+    </main>
   );
 }
