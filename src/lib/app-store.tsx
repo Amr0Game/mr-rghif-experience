@@ -101,7 +101,15 @@ function normalizeCartEntry(value: unknown): CartEntry | null {
   const breadId = typeof entry.breadId === "string" && entry.breadId.length <= 80 ? entry.breadId : undefined;
   const spiceId = typeof entry.spiceId === "string" && entry.spiceId.length <= 80 ? entry.spiceId : undefined;
   const notes = entry.notes.trim().slice(0, MAX_NOTE_LENGTH);
-  const normalized = { itemId: entry.itemId, quantity, addonIds, optionValueIds, notes, breadId, spiceId };
+  const normalized: Omit<CartEntry, "key"> = {
+    itemId: entry.itemId,
+    quantity,
+    addonIds,
+    optionValueIds,
+    notes,
+    ...(breadId !== undefined ? { breadId } : {}),
+    ...(spiceId !== undefined ? { spiceId } : {}),
+  };
   return { ...normalized, key: createCartKey(normalized) };
 }
 
