@@ -1,21 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { RotateCcw, Sparkles, SlidersHorizontal } from "lucide-react";
+import { RefreshCw, RotateCcw, Sparkles, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { DemoNotice } from "@/components/DemoNotice";
-import { SAMPLE_CATALOGUE, formatSar } from "@/data/catalogue";
+import { formatSar } from "@/data/catalogue";
 import { TASTE_QUIZ_QUESTIONS } from "@/data/experiences";
 import { useAppStore } from "@/lib/app-store";
+import type { CatalogueProduct } from "@/lib/catalogue-service";
 
 export const Route = createFileRoute("/discover")({
   head: () => ({
     meta: [
       { title: "اكتشف رغيفك | مستر رغيف — MR RGHIF" },
-      { name: "description", content: "اختبار تفاعلي سريع لاقتراح نموذج رغيف يناسب مزاجك الآن." },
+      { name: "description", content: "اختبار تفاعلي لاقتراح أصناف مستر رغيف المناسبة لذوقك." },
       { property: "og:title", content: "اكتشف رغيفك | مستر رغيف — MR RGHIF" },
-      { property: "og:description", content: "اختبار تفاعلي سريع لاقتراح نموذج رغيف يناسب مزاجك الآن." },
+      { property: "og:description", content: "اكتشف الأصناف المناسبة لذوقك من كتالوج مستر رغيف." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -23,62 +23,136 @@ export const Route = createFileRoute("/discover")({
   component: DiscoverQuizPage,
 });
 
+const TAG_KEYWORDS: Record<string, string[]> = {
+  morning: ["breakfast", "فطور", "صباح", "بيض", "morning"],
+  night: ["night", "ليل", "سهر", "all day", "طوال اليوم"],
+  quick: ["quick", "سريع", "ساندويتش", "sandwich", "snack", "وجبة خفيفة"],
+  classic: ["classic", "كلاسيك", "تقليدي", "original", "أصلي"],
+  bold: ["bold", "جريء", "حار", "spicy", "smoky", "مدخن", "مدخّن"],
+  light: ["light", "خفيف", "منعش", "fresh", "سلطة", "مشروب", "drink"],
+  feast: ["feast", "وجبة كاملة", "بوكس", "صندوق", "box", "combo", "كومبو"],
+};
+
+function getProductSearchText(product: CatalogueProduct, categoryName: string): string {
+  return [product.name_ar, product.name_en ?? "", product.description_ar ?? "", product.description_en ?? "", categoryName]
+    .join(" ")
+    .toLocaleLowerCase();
+}
+
+function getProductScore(product: CatalogueProduct, categoryName: string, selectedTags: string[]): number {
+  const searchableText = getProductSearchText(product, categoryName);
+  return selectedTags.reduce((total, tag) => {
+    const keywords = TAG_KEYWORDS[tag] ?? [];
+    const matched = keywords.some((keyword) => searchableText.includes(keyword.toLocaleLowerCase()));
+    return total + (matched ? 1 : 0);
+  }, 0);
+}
+
 function DiscoverQuizPage() {
-  const { lang, recordQuizResult, claimDemoChallenge } = useAppStore();
+  const { lang, catalogue, catalogueLoading, catalogueError, refreshCatalogue, recordQuizResult } = useAppStore();
   const [step, setStep] = useState(0);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   const isComplete = step >= TASTE_QUIZ_QUESTIONS.length;
   const currentQuestion = TASTE_QUIZ_QUESTIONS[step];
 
+  const activeProducts = [...(catalogue?.products ?? [])].sort((a, b) => a.sort_order - b.sort_order);
+
+  const rankedProducts = catalogue
+    ? [...activeProducts].sort((a, b) => {
+        const categoryA = catalogue.categories.find((category) => category.id === a.category_id);
+        const categoryB = catalogue.categories.find((category) => category.id === b.category_id);
+        const scoreA = getProductScore(a, categoryA ? `${categoryA.name_ar} ${categoryA.name_en ?? ""}` : "", selectedTags);
+        const scoreB = getProductScore(b, categoryB ? `${categoryB.name_ar} ${categoryB.name_en ?? ""}` : "", selectedTags);
+        return scoreB - scoreA || a.sort_order - b.sort_order;
+      })
+    : [];
+
+  const recommendations = rankedProducts.slice(0, 2);
+
   const handleChoose = (tag: string) => {
+    if (isComplete) return;
     const nextTags = [...selectedTags, tag];
-    setSelectedTags(nextTags);
     const nextStep = step + 1;
+    setSelectedTags(nextTags);
     setStep(nextStep);
 
-    if (nextStep >= TASTE_QUIZ_QUESTIONS.length) {
-      const ranked = [...SAMPLE_CATALOGUE].sort((a, b) => {
-        const scoreA = a.vibeTags.filter((t) => nextTags.includes(t)).length;
-        const scoreB = b.vibeTags.filter((t) => nextTags.includes(t)).length;
-        return scoreB - scoreA;
+    if (nextStep >= TASTE_QUIZ_QUESTIONS.length && catalogue) {
+      const ranked = [...activeProducts].sort((a, b) => {
+        const categoryA = catalogue.categories.find((category) => category.id === a.category_id);
+        const categoryB = catalogue.categories.find((category) => category.id === b.category_id);
+        const scoreA = getProductScore(a, categoryA ? `${categoryA.name_ar} ${categoryA.name_en ?? ""}` : "", nextTags);
+        const scoreB = getProductScore(b, categoryB ? `${categoryB.name_ar} ${categoryB.name_en ?? ""}` : "", nextTags);
+        return scoreB - scoreA || a.sort_order - b.sort_order;
       });
-      if (ranked[0]) {
-        recordQuizResult(ranked[0].id);
-      }
-      claimDemoChallenge("ch-quiz", 20);
+      const recommendedProduct = ranked[0];
+      if (recommendedProduct) recordQuizResult(recommendedProduct.id);
     }
   };
-
-  const recommendations = [...SAMPLE_CATALOGUE]
-    .sort((a, b) => {
-      const scoreA = a.vibeTags.filter((t) => selectedTags.includes(t)).length;
-      const scoreB = b.vibeTags.filter((t) => selectedTags.includes(t)).length;
-      return scoreB - scoreA;
-    })
-    .slice(0, 2);
 
   const handleReset = () => {
     setStep(0);
     setSelectedTags([]);
   };
+  const progressValue =
+    TASTE_QUIZ_QUESTIONS.length > 0
+      ? Math.round((Math.min(step, TASTE_QUIZ_QUESTIONS.length) / TASTE_QUIZ_QUESTIONS.length) * 100)
+      : 0;
 
-  const progressValue = Math.round((Math.min(step, TASTE_QUIZ_QUESTIONS.length) / TASTE_QUIZ_QUESTIONS.length) * 100);
+  if (catalogueLoading && !catalogue) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+        <div className="surface-card p-6 text-center text-sm text-muted-foreground">
+          جارٍ تحميل الأصناف لإعداد اقتراحاتك...
+        </div>
+      </div>
+    );
+  }
+
+  if (catalogueError && !catalogue) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4 px-4 py-8 sm:px-6">
+        <div className="surface-card space-y-3 p-6 text-center">
+          <p className="text-sm text-destructive">{catalogueError}</p>
+          <Button type="button" variant="outline" onClick={() => void refreshCatalogue()} disabled={catalogueLoading} className="gap-2">
+            <RefreshCw className="size-4" />
+            إعادة المحاولة
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!catalogue || activeProducts.length === 0) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4 px-4 py-8 sm:px-6">
+        <div className="surface-card space-y-3 p-6 text-center">
+          <p className="text-sm text-muted-foreground">لا توجد أصناف نشطة حالياً لإعداد التوصيات.</p>
+          <Button type="button" variant="outline" onClick={() => void refreshCatalogue()} disabled={catalogueLoading} className="gap-2">
+            <RefreshCw className="size-4" />
+            تحديث الأصناف
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       <div className="space-y-2">
-        <Badge variant="outline" className="demo-pill gap-1.5">
+        <Badge variant="outline" className="gap-1.5">
           <Sparkles className="size-3.5" />
-          {lang === "ar" ? "تجربة تفاعلية • توصيات نماذج تجريبية" : "Interactive Quiz • Sample Recommendations"}
+          {lang === "ar" ? "اقتراحات من الأصناف المتاحة" : "Recommendations from available products"}
         </Badge>
+
         <h1 className="text-3xl font-extrabold text-foreground">
           {lang === "ar" ? "اكتشف رغيفك" : "Discover Your Loaf"}
         </h1>
+
         <p className="text-sm text-muted-foreground">
           {lang === "ar"
-            ? "أجب عن 3 أسئلة سريعة لنقترح لك أقرب نموذج تجريبي لمزاجك الآن."
-            : "Answer 3 quick questions to get matched with sample items for your mood."}
+            ? "أجب عن ثلاثة أسئلة قصيرة لنقترح لك أصنافاً من كتالوج مستر رغيف."
+            : "Answer three quick questions to explore products from the MR RGHIF catalogue."}
         </p>
       </div>
 
@@ -91,58 +165,82 @@ function DiscoverQuizPage() {
               ? `السؤال ${step + 1} من ${TASTE_QUIZ_QUESTIONS.length}`
               : `Question ${step + 1} of ${TASTE_QUIZ_QUESTIONS.length}`}
           </p>
+
           <h2 className="text-xl font-bold text-foreground">{currentQuestion.prompt[lang]}</h2>
+
           <div className="grid gap-3">
-            {currentQuestion.options.map((opt) => (
+            {currentQuestion.options.map((option) => (
               <button
-                key={opt.id}
+                key={option.id}
                 type="button"
-                onClick={() => handleChoose(opt.tag)}
+                onClick={() => handleChoose(option.tag)}
                 className="rounded-xl border border-border bg-background px-4 py-4 text-start text-base font-semibold text-foreground transition-all hover:border-primary hover:bg-secondary"
               >
-                {opt.label[lang]}
+                {option.label[lang]}
               </button>
             ))}
           </div>
         </div>
       ) : (
         <div className="space-y-5">
-          <DemoNotice
-            title={lang === "ar" ? "نتيجة تجريبية (+20 نقطة تجريبية)" : "Sample Match (+20 Demo Points)"}
-            body={
-              lang === "ar"
-                ? "التوصيات التالية مبنية على نماذج العرض التجريبية، وستُربط تلقائياً بالأصناف الرسمية فور تفعيلها."
-                : "These picks use sample placeholders and will map to official MR RGHIF items once configured."
-            }
-          />
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            {recommendations.map((item) => (
-              <div key={item.id} className="surface-card flex flex-col justify-between p-5">
-                <div>
-                  <Badge variant="outline" className="demo-pill">
-                    {item.tag[lang]}
-                  </Badge>
-                  <h2 className="mt-3 text-lg font-bold text-foreground">{item.name[lang]}</h2>
-                  <p className="mt-1.5 text-sm text-muted-foreground">{item.description[lang]}</p>
-                  <p className="mt-3 text-base font-extrabold text-primary">
-                    {formatSar(item.samplePriceSar, lang)}
-                  </p>
-                </div>
-                <Button asChild className="mt-4 gap-2">
-                  <Link to="/item/$itemId" params={{ itemId: item.id }}>
-                    <SlidersHorizontal className="size-4" />
-                    {lang === "ar" ? "تخصيص هذا النموذج" : "Customize Sample"}
-                  </Link>
-                </Button>
-              </div>
-            ))}
+          <div className="space-y-2">
+            <h2 className="text-xl font-extrabold">
+              {lang === "ar" ? "هذه اقتراحاتنا لك" : "Here are our suggestions"}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {lang === "ar"
+                ? "الاقتراحات مأخوذة من الأصناف النشطة وأسعارها الحالية في قاعدة البيانات."
+                : "Suggestions use active products and their current database prices."}
+            </p>
           </div>
 
-          <Button variant="outline" onClick={handleReset} className="gap-2">
-            <RotateCcw className="size-4" />
-            {lang === "ar" ? "إعادة الاختبار" : "Retake Quiz"}
-          </Button>
+          {recommendations.length > 0 ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {recommendations.map((item) => {
+                const category = catalogue.categories.find((entry) => entry.id === item.category_id);
+                return (
+                  <div key={item.id} className="surface-card flex flex-col justify-between p-5">
+                    <div>
+                      {category ? (
+                        <Badge variant="outline">
+                          {lang === "ar" ? category.name_ar : category.name_en || category.name_ar}
+                        </Badge>
+                      ) : null}
+
+                      <h2 className="mt-3 text-lg font-bold text-foreground">
+                        {lang === "ar" ? item.name_ar : item.name_en || item.name_ar}
+                      </h2>
+
+                      {item.description_ar || item.description_en ? (
+                        <p className="mt-1.5 text-sm text-muted-foreground">
+                          {lang === "ar" ? item.description_ar || item.description_en : item.description_en || item.description_ar}
+                        </p>
+                      ) : null}
+
+                      <p className="mt-3 text-base font-extrabold text-primary">{formatSar(item.price, lang)}</p>
+                    </div>
+
+                    <Button asChild className="mt-4 gap-2">
+                      <Link to="/item/$itemId" params={{ itemId: item.id }}>
+                        <SlidersHorizontal className="size-4" />
+                        {lang === "ar" ? "التفاصيل والطلب" : "Details & Order"}
+                      </Link>
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap gap-3">
+            <Button type="button" variant="outline" onClick={handleReset} className="gap-2">
+              <RotateCcw className="size-4" />
+              {lang === "ar" ? "إعادة الاختبار" : "Retake Quiz"}
+            </Button>
+            <Button asChild variant="ghost">
+              <Link to="/browse">{lang === "ar" ? "تصفح جميع الأصناف" : "Browse All Products"}</Link>
+            </Button>
+          </div>
         </div>
       )}
     </div>
