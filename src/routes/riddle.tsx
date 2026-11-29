@@ -1,174 +1,69 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { CheckCircle2, Flame, HelpCircle, Sparkles, Trophy, XCircle } from "lucide-react";
-import { toast } from "sonner";
+import { HelpCircle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { DemoNotice } from "@/components/DemoNotice";
-import { DAILY_RIDDLES } from "@/data/experiences";
 import { useAppStore } from "@/lib/app-store";
 
 export const Route = createFileRoute("/riddle")({
   head: () => ({
     meta: [
-      { title: "سرّ رغيف — لغز اليوم | مستر رغيف" },
-      { name: "description", content: "لعبة الألغاز اليومية التجريبية من مستر رغيف مع نقاط وتقدم محلي." },
-      { property: "og:title", content: "سرّ رغيف — لغز اليوم | مستر رغيف" },
-      { property: "og:description", content: "لعبة الألغاز اليومية التجريبية من مستر رغيف مع نقاط وتقدم محلي." },
+      { title: "سرّ رغيف | مستر رغيف" },
+      { name: "description", content: "لعبة سرّ رغيف ستتوفر قريباً." },
+      { property: "og:title", content: "سرّ رغيف | مستر رغيف" },
+      { property: "og:description", content: "لعبة سرّ رغيف ستتوفر قريباً." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: RiddleGamePage,
+  component: RiddlePage,
 });
 
-function RiddleGamePage() {
-  const { lang, profile, recordRiddleSolved, claimDemoChallenge } = useAppStore();
-  const [activeIdx, setActiveIdx] = useState(0);
-  const [selectedOption, setSelectedOption] = useState<string | null>(null);
-  const [showHint, setShowHint] = useState(false);
-
-  const riddle = DAILY_RIDDLES[activeIdx] ?? DAILY_RIDDLES[0];
-  if (!riddle) return null;
-
-  const alreadySolved = profile.solvedRiddleIds.includes(riddle.id);
-  const isCorrect = selectedOption === riddle.correctOptionId;
-
-  const handleAnswer = (optionId: string) => {
-    setSelectedOption(optionId);
-    if (optionId === riddle.correctOptionId) {
-      const newlyAwarded = recordRiddleSolved(riddle.id, riddle.demoPoints);
-      claimDemoChallenge("ch-riddle", 25);
-      if (newlyAwarded) {
-        toast.success(
-          lang === "ar"
-            ? `أحسنت! +${riddle.demoPoints} نقطة تجريبية (محلية فقط)`
-            : `Well done! +${riddle.demoPoints} demo points (local only)`,
-        );
-      }
-    }
-  };
+function RiddlePage() {
+  const { lang } = useAppStore();
+  const isArabic = lang === "ar";
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Badge variant="outline" className="demo-pill gap-1.5">
-            <Sparkles className="size-3.5" />
-            {lang === "ar" ? "لعبة يومية تجريبية" : "Daily Demo Mini-Game"}
-          </Badge>
-          <h1 className="mt-2 text-3xl font-extrabold text-foreground">
-            {lang === "ar" ? "سرّ رغيف" : "Sirr Rghif — Daily Riddle"}
-          </h1>
+    <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
+      <header className="space-y-3 text-center">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-secondary text-primary">
+          <HelpCircle className="size-8" />
         </div>
+        <h1 className="text-3xl font-extrabold text-foreground">
+          {isArabic ? "سرّ رغيف" : "Sirr Rghif"}
+        </h1>
+        <p className="text-muted-foreground">
+          {isArabic ? "لعبة الألغاز الخاصة بمستر رغيف." : "The MR RGHIF riddle game."}
+        </p>
+      </header>
 
-        <div className="flex items-center gap-2">
-          <div className="surface-card flex items-center gap-1.5 px-3.5 py-2 text-sm font-bold text-primary">
-            <Flame className="size-4 text-gold" />
-            {profile.streak} {lang === "ar" ? "سلسلة" : "Streak"}
-          </div>
-          <div className="surface-card flex items-center gap-1.5 px-3.5 py-2 text-sm font-bold text-primary">
-            <Trophy className="size-4 text-gold" />
-            {profile.points} {lang === "ar" ? "نقطة تجريبية" : "Demo Pts"}
-          </div>
-        </div>
-      </div>
-
-      <DemoNotice
-        title={lang === "ar" ? "نقاط ومكافآت تجريبية محلية فقط" : "Local Demo Points & Progress Only"}
-        body={
-          lang === "ar"
-            ? "تُحفظ نقاط «سرّ رغيف» على جهازك فقط للعرض ولا تمثل رصيد ولاء فعلي أو وعداً بمكافأة حتى يتم تفعيل برنامج الولاء من مالك مستر رغيف."
-            : "Sirr Rghif points are stored locally on your device for demo purposes and are not redeemable loyalty rewards until configured by the owner."
-        }
-      />
-
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {DAILY_RIDDLES.map((item, idx) => {
-          const solved = profile.solvedRiddleIds.includes(item.id);
-          return (
-            <Button
-              key={item.id}
-              size="sm"
-              variant={idx === activeIdx ? "default" : "secondary"}
-              onClick={() => {
-                setActiveIdx(idx);
-                setSelectedOption(null);
-                setShowHint(false);
-              }}
-              className="shrink-0 gap-1.5 rounded-full"
-            >
-              {solved && <CheckCircle2 className="size-3.5" />}
-              {lang === "ar" ? `لغز #${idx + 1}` : `Riddle #${idx + 1}`}
-            </Button>
-          );
-        })}
-      </div>
-
-      <div className="surface-card space-y-5 p-6">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xl font-bold text-foreground">{riddle.title[lang]}</h2>
-          <Badge variant="secondary">+{riddle.demoPoints} {lang === "ar" ? "نقطة تجريبية" : "Demo pts"}</Badge>
-        </div>
-
-        <p className="rounded-xl bg-secondary/60 p-4 text-base leading-relaxed text-foreground">
-          {riddle.clue[lang]}
+      <section className="surface-card space-y-5 rounded-2xl p-6 text-center" aria-live="polite">
+        <Sparkles className="mx-auto size-8 text-primary" />
+        <h2 className="text-xl font-bold text-foreground">
+          {isArabic ? "سرّ رغيف قادم قريباً" : "Coming Soon"}
+        </h2>
+        <p className="leading-relaxed text-muted-foreground">
+          {isArabic
+            ? "استعد للألغاز والتحديات الممتعة! نعمل على تجهيز تجربة تفاعلية ممتعة وآمنة. سيتم إطلاق اللعبة بعد اكتمال نظام التحديات والمكافآت."
+            : "Get ready for fun riddles and challenges! We're preparing a fun and safe interactive experience. The game will launch once the rewards system is ready."}
         </p>
 
-        <div className="grid gap-2.5">
-          {riddle.options.map((opt) => {
-            const chosen = selectedOption === opt.id;
-            const correctChoice = opt.id === riddle.correctOptionId;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => handleAnswer(opt.id)}
-                className={`flex items-center justify-between rounded-xl border px-4 py-3.5 text-start text-sm font-semibold transition-colors ${
-                  chosen && correctChoice
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : chosen && !correctChoice
-                      ? "border-destructive bg-destructive/10 text-destructive"
-                      : "border-border bg-background text-foreground hover:bg-secondary"
-                }`}
-              >
-                <span>{opt.label[lang]}</span>
-                {chosen && correctChoice && <CheckCircle2 className="size-4 shrink-0" />}
-                {chosen && !correctChoice && <XCircle className="size-4 shrink-0" />}
-              </button>
-            );
-          })}
+        <div className="rounded-xl border border-border p-4">
+          <HelpCircle className="mx-auto mb-2 size-6 text-primary" />
+          <p className="font-semibold">{isArabic ? "اللعبة غير مفعّلة حالياً" : "Game Not Yet Active"}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {isArabic
+              ? "لا توجد أسئلة أو إجابات أو نقاط مسجلة في هذه النسخة."
+              : "No questions, answers, or points are recorded in this release."}
+          </p>
         </div>
+      </section>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-          <Button type="button" variant="ghost" size="sm" onClick={() => setShowHint((h) => !h)} className="gap-1.5">
-            <HelpCircle className="size-4" />
-            {showHint
-              ? lang === "ar"
-                ? "إخفاء التلميح"
-                : "Hide Hint"
-              : lang === "ar"
-                ? "أظهر تلميحاً"
-                : "Show Hint"}
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/rewards">{lang === "ar" ? "عرض ملف النقاط التجريبي" : "View Demo Rewards Profile"}</Link>
-          </Button>
-        </div>
-
-        {showHint && (
-          <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">{riddle.hint[lang]}</p>
-        )}
-
-        {(isCorrect || alreadySolved) && (
-          <div className="rounded-xl border border-primary/30 bg-secondary/70 p-4 text-sm text-foreground">
-            <p className="font-bold text-primary">
-              {lang === "ar" ? "تم حل اللغز بنجاح!" : "Riddle Solved!"}
-            </p>
-            <p className="mt-1 text-muted-foreground">{riddle.explanation[lang]}</p>
-          </div>
-        )}
+      <div className="flex flex-wrap justify-center gap-3">
+        <Button asChild variant="outline">
+          <Link to="/rewards">{isArabic ? "المكافآت" : "Rewards"}</Link>
+        </Button>
+        <Button asChild>
+          <Link to="/">{isArabic ? "الرئيسية" : "Home"}</Link>
+        </Button>
       </div>
-    </div>
+    </main>
   );
 }
