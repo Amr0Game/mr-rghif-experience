@@ -420,3 +420,5 @@ sb.auth.getSession().then(({data})=>{if(data.session)startApp(data.session.user)
 </script>
 </body>
 </html>
+<script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }</script>
+
