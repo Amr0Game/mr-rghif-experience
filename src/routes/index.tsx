@@ -55,7 +55,7 @@ function HomePage() {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-3">
-        <a href="https://google.com" target="_blank" rel="noopener noreferrer" className="surface-card flex items-start justify-between gap-3 p-4 transition-colors hover:border-primary/40">
+        <a href="https://www.google.com/maps/search/?api=1&query=مستر+رغيف+حي+الفيصلية+الدمام" target="_blank" rel="noopener noreferrer" className="surface-card flex items-start justify-between gap-3 p-4 transition-colors hover:border-primary/40">
           <div className="flex items-start gap-3">
             <MapPin className="mt-0.5 size-5 shrink-0 text-primary" />
             <div>
