@@ -1,75 +1,103 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>مستر رغيف - لوحة الاستلام</title>
-<script src="//unpkg.com/%40supabase/supabase-js%402/dist/umd/supabase.js"></script>
-
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>استقبال الطلبات | مستر رغيف</title>
+<link href="https://googleapis.com" rel="stylesheet">
+<script src="//://unpkg.com"></script>
 <style>
-*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
-body{margin:0;background:#07140c;color:#f0f7f2;padding:14px}
-.box{max-width:380px;margin:40px auto;background:#0e2416;border:1px solid #1e462d;border-radius:16px;padding:24px;text-align:center}
-input{width:100%;padding:12px;margin-bottom:12px;border-radius:10px;border:1px solid #1e462d;background:#091a10;color:#fff;font-size:16px}
-button{cursor:pointer;border:none;border-radius:10px;padding:10px 14px;font-weight:700;font-size:14px}
-.btn-p{background:#5FA360;color:#fff;width:100%;font-size:16px;padding:13px}
-.btn-o{background:transparent;border:1px solid #1e462d;color:#f0f7f2}
-.top{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;background:#0e2416;border:1px solid #1e462d;padding:12px;border-radius:14px;margin-bottom:12px}
-.warn{background:#3b1d06;border:1px solid #d97706;color:#fde68a;padding:12px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
-.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}
-.tab{background:#0e2416;border:1px solid #1e462d;color:#94b8a0;white-space:nowrap}
-.tab.active{background:#5FA360;color:#fff;border-color:#5FA360}
-.card{background:#0e2416;border:1px solid #1e462d;border-radius:14px;padding:14px;margin-bottom:12px}
-.card.new{border:2px solid #f59e0b}
-.head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e462d;padding-bottom:8px;margin-bottom:10px}
-.items{margin:8px 0;padding:8px;background:#09190f;border-radius:10px;font-size:14px;line-height:1.7}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0e2416;border:1px solid #1e462d;padding:10px;border-radius:10px;margin-bottom:8px}
+*{box-sizing:border-box;font-family:'Cairo',sans-serif}
+body{margin:0;background:#08160d;color:#f1f5f9;padding-bottom:40px}
 .hide{display:none!important}
-@media print{body *{visibility:hidden}#rcp,#rcp *{visibility:visible}#rcp{position:absolute;left:0;top:0;width:80mm;background:#fff!important;color:#000!important;padding:10px;font-family:monospace}}
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at top,#143822,#08160d)}
+.lbox{width:100%;max-width:390px;background:#0f2618;border:1px solid #245235;border-radius:20px;padding:28px;box-shadow:0 20px 40px rgba(0,0,0,.5)}
+.brand{text-align:center;margin-bottom:20px}
+.brand h1{margin:0;color:#6ee787;font-size:26px;font-weight:800}
+.brand p{margin:4px 0 0;color:#94b8a0;font-size:13px}
+input{width:100%;padding:13px 15px;margin:8px 0 14px;border-radius:12px;border:1px solid #2d5e3e;background:#07140c;color:#fff;font-size:15px;outline:none}
+input:focus{border-color:#4ade80}
+.btn-main{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;font-weight:800;font-size:16px;cursor:pointer}
+.topbar{background:#0d2115;border-bottom:1px solid #1f472e;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20}
+.logo-t{display:flex;align-items:center;gap:10px}
+.dot{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 10px #22c55e}
+.pill{padding:7px 12px;border-radius:10px;border:1px solid #2d5e3e;background:#143320;color:#e2e8f0;font-size:13px;font-weight:700;cursor:pointer}
+.warn{background:linear-gradient(90deg,#92400e,#78350f);color:#fef3c7;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 14px 6px}
+.stat{background:#0f2618;border:1px solid #1e452d;border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:20px;color:#4ade80}
+.stat span{font-size:12px;color:#94b8a0}
+.tabs{display:flex;gap:8px;padding:10px 14px;overflow-x:auto}
+.tab{flex:1;min-width:85px;padding:10px 8px;border-radius:12px;border:1px solid #1e452d;background:#0f2618;color:#94b8a0;font-weight:700;font-size:13px;cursor:pointer;text-align:center}
+.tab.active{background:#166534;color:#fff;border-color:#4ade80}
+.wrap{padding:6px 14px;max-width:720px;margin:auto}
+.card{background:#0f2618;border:1px solid #235235;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.card.urgent{border:2px solid #f59e0b;background:linear-gradient(180deg,#1c2b16,#0f2618);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.35)}50%{box-shadow:0 0 18px 2px rgba(245,158,11,.2)}}
+.chead{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #1d422b;padding-bottom:10px;margin-bottom:10px}
+.ref{font-size:19px;font-weight:800;color:#4ade80}
+.badge{display:inline-block;padding:3px 10px;border-radius:8px;font-size:12px;font-weight:700;background:#173b24;color:#86efac;margin-top:4px}
+.price-tag{background:#143822;border:1px solid #2e6b44;padding:6px 12px;border-radius:12px;font-size:17px;font-weight:800;color:#fff}
+.cinfo{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#cbd5e1;margin-bottom:10px}
+.ilist{background:#08160d;border:1px solid #1a3b26;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.irow{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #1a3b26;font-size:15px}
+.irow:last-child{border:none}
+.note{background:#451a03;border:1px solid #92400e;color:#fde68a;padding:8px 12px;border-radius:10px;font-size:13px;margin-bottom:12px}
+.acts{display:flex;gap:8px}
+.abtn{flex:1;padding:12px;border:none;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer}
+.pbtn{padding:12px 16px;border:none;border-radius:12px;background:#f59e0b;color:#000;font-weight:800;font-size:15px;cursor:pointer}
+.mrow{display:flex;align-items:center;gap:8px;background:#0f2618;border:1px solid #1e452d;padding:12px;border-radius:14px;margin-bottom:10px}
+@media print{body *{visibility:hidden}#rcp,#rcp *{visibility:visible}#rcp{position:fixed;inset:0;background:#fff;color:#000;padding:14px;font-family:monospace;font-size:13px}}
 </style>
 </head>
 <body>
-<div id="login-scr" class="box">
-  <h2 style="color:#5FA360;margin-top:0">مستر رغيف — لوحة الاستلام</h2>
-  <input type="email" id="em" placeholder="البريد الإلكتروني">
-  <input type="password" id="pw" placeholder="كلمة المرور">
-  <button class="btn-p" onclick="doLogin()">تسجيل الدخول</button>
-  <p id="err" style="color:#f87171;font-size:13px"></p>
+<div id="login-scr" class="login-wrap">
+  <div class="lbox">
+    <div class="brand"><h1>مستر رغيف</h1><p>لوحة استقبال الطلبات وإدارة التشغيل</p></div>
+    <label style="font-size:13px;color:#94b8a0">البريد الإلكتروني</label>
+    <input id="em" type="email" placeholder="admin@mrrghif.com">
+    <label style="font-size:13px;color:#94b8a0">كلمة المرور</label>
+    <input id="pw" type="password" placeholder="••••••••">
+    <button class="btn-main" onclick="doLogin()">دخول لوحة الاستلام</button>
+    <p id="err" style="color:#fca5a5;text-align:center;font-size:13px;margin:10px 0 0"></p>
+  </div>
 </div>
 <div id="app-scr" class="hide">
-  <div class="top">
-    <div><strong style="color:#5FA360;font-size:17px">مستر رغيف</strong> <span id="ulbl" style="font-size:12px;color:#94b8a0"></span></div>
+  <div class="topbar">
+    <div class="logo-t"><span class="dot"></span><div><b style="font-size:16px;color:#6ee787">مستر رغيف</b><div id="ulbl" style="font-size:11px;color:#94b8a0"></div></div></div>
     <div style="display:flex;gap:6px">
-      <button class="btn-o" id="sbtn" onclick="enAudio()">🔔 تفعيل الصوت</button>
-      <button class="btn-o" onclick="doLogout()">خروج</button>
+      <button id="sbtn" class="pill" onclick="enAudio()">🔇 تفعيل الصوت</button>
+      <button class="pill" onclick="doLogout()">خروج</button>
     </div>
   </div>
-  <div id="wbox" class="warn">
-    <span style="font-size:13px">⚠️ اضغط لتفعيل صوت الرنين المستمر للطلبات الجديدة</span>
-    <button style="background:#d97706;color:#fff" onclick="enAudio()">تفعيل الآن</button>
+  <div id="wbox" class="warn"><span>⚠️ اضغط لتفعيل الرنين المستمر ومنع قفل الشاشة</span><button class="pill" style="background:#f59e0b;color:#000;border:none" onclick="enAudio()">تفعيل الآن</button></div>
+  <div class="stats">
+    <div class="stat"><b id="s-new">0</b><span>طلبات بانتظار القبول</span></div>
+    <div class="stat"><b id="s-act">0</b><span>قيد التحضير / جاهز</span></div>
+    <div class="stat"><b id="s-tot">0 ر.س</b><span>إجمالي الطلبات</span></div>
   </div>
   <div class="tabs">
-    <button class="tab active" onclick="goTab('pending',this)">الجديدة (<span id="c1">0</span>)</button>
-    <button class="tab" onclick="goTab('preparing',this)">قيد التجهيز (<span id="c2">0</span>)</button>
-    <button class="tab" onclick="goTab('ready',this)">الجاهزة (<span id="c3">0</span>)</button>
-    <button class="tab" onclick="goTab('done',this)">السجل</button>
-    <button class="tab" onclick="goTab('menu',this)">الأصناف</button>
+    <button class="tab active" onclick="goTab('pending',this)">🔔 الجديدة (<span id="c1">0</span>)</button>
+    <button class="tab" onclick="goTab('preparing',this)">🔥 التحضير (<span id="c2">0</span>)</button>
+    <button class="tab" onclick="goTab('ready',this)">🛍️ جاهز (<span id="c3">0</span>)</button>
+    <button class="tab" onclick="goTab('done',this)">✅ السجل</button>
+    <button class="tab" onclick="goTab('menu',this)">🍔 الأصناف</button>
   </div>
-  <div id="olist"></div>
-  <div id="mlist" class="hide"></div>
+  <div id="olist" class="wrap"></div>
+  <div id="mlist" class="wrap hide"></div>
 </div>
 <div id="rcp" class="hide"></div>
 <script>
-const sb=supabase.createClient("https://mfktjdfovjxtbtfpjiuk.supabase.co","sb_publishable_QLjtXRkMKFfQJVLgfH-8Yg_AaWv3vrx");
+const U='//mfktjdfovjxtbtfpjiuk.supabase.co';
+const K='sb_publishable_QLjtXRkMKFfQJVLgfH-8Yg_AaWv3vrx';
+const sb=supabase.createClient('https:'+U,K);
 let tab='pending',orders=[],actx=null,alm=null,aok=false;
 async function enAudio(){
   try{
     if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
     if(actx.state==='suspended')await actx.resume();
     beep();aok=true;
-    document.getElementById('sbtn').textContent='🔊 مفعّل';
+    document.getElementById('sbtn').textContent='🔊 الصوت مفعّل';
     document.getElementById('wbox').classList.add('hide');
     if('wakeLock'in navigator)await navigator.wakeLock.request('screen');
   }catch(e){}
@@ -77,7 +105,7 @@ async function enAudio(){
 function beep(){
   if(!actx)return;
   const o=actx.createOscillator(),g=actx.createGain();
-  o.frequency.value=880;g.gain.value=0.4;
+  o.frequency.value=880;g.gain.value=0.45;
   o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+0.35);
 }
 function checkAlm(has){
@@ -85,7 +113,10 @@ function checkAlm(has){
   else if(alm){clearInterval(alm);alm=null;}
 }
 async function doLogin(){
-  const{data,error}=await sb.auth.signInWithPassword({email:document.getElementById('em').value.trim(),password:document.getElementById('pw').value});
+  const{data,error}=await sb.auth.signInWithPassword({
+    email:document.getElementById('em').value.trim(),
+    password:document.getElementById('pw').value
+  });
   if(error)document.getElementById('err').textContent='خطأ: '+error.message;
   else startApp(data.user);
 }
@@ -97,20 +128,33 @@ function startApp(u){
   loadOrders();setInterval(loadOrders,6000);
 }
 function goTab(t,b){
-  tab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
-  if(t==='menu'){document.getElementById('olist').classList.add('hide');document.getElementById('mlist').classList.remove('hide');loadMenu();}
-  else{document.getElementById('mlist').classList.add('hide');document.getElementById('olist').classList.remove('hide');drawOrders();}
+  tab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  if(t==='menu'){
+    document.getElementById('olist').classList.add('hide');
+    document.getElementById('mlist').classList.remove('hide');loadMenu();
+  }else{
+    document.getElementById('mlist').classList.add('hide');
+    document.getElementById('olist').classList.remove('hide');drawOrders();
+  }
 }
 async function loadOrders(){
-  const{data,error}=await sb.from('orders').select('*,order_items(*)').order('created_at',{ascending:false}).limit(60);
+  const{data,error}=await sb.from('orders')
+    .select('*,customers(full_name,phone),order_items(*)')
+    .order('created_at',{ascending:false}).limit(60);
   if(error)return;
   orders=data||[];
   const p=orders.filter(o=>o.status==='pending'||o.status==='new');
   const pr=orders.filter(o=>o.status==='confirmed'||o.status==='preparing');
   const rd=orders.filter(o=>o.status==='ready');
+  const sum=orders.filter(o=>o.status!=='cancelled')
+    .reduce((a,b)=>a+Number(b.total||0),0);
   document.getElementById('c1').textContent=p.length;
   document.getElementById('c2').textContent=pr.length;
   document.getElementById('c3').textContent=rd.length;
+  document.getElementById('s-new').textContent=p.length;
+  document.getElementById('s-act').textContent=pr.length+rd.length;
+  document.getElementById('s-tot').textContent=sum.toFixed(0)+' ر.س';
   checkAlm(p.length>0);
   if(tab!=='menu')drawOrders();
 }
@@ -122,22 +166,32 @@ function drawOrders(){
     if(tab==='ready')return o.status==='ready';
     return o.status==='completed'||o.status==='delivered'||o.status==='cancelled';
   });
-  if(!list.length){box.innerHTML='<p style="text-align:center;color:#94b8a0;padding:30px">لا توجد طلبات هنا.</p>';return;}
+  if(!list.length){
+    box.innerHTML='<div class="card" style="text-align:center;color:#94b8a0;padding:35px">لا توجد طلبات في هذا القسم حالياً.</div>';
+    return;
+  }
   box.innerHTML=list.map(o=>{
-    const ref=o.reference_code||o.order_number||o.id.slice(0,8).toUpperCase();
-    const its=(o.order_items||[]).map(i=>`<div>• <b>${i.quantity}×</b> ${i.item_name||i.name||'صنف'} (${i.unit_price||i.price||0} ر.س)</div>`).join('')||'<div>تفاصيل الطلب</div>';
-    return `<div class="card ${o.status==='pending'?'new':''}">
-      <div class="head">
-        <div><strong style="color:#5FA360;font-size:17px">#${ref}</strong><div style="font-size:13px;color:#94b8a0">${o.customer_name||'عميل'} - ${o.customer_phone||''}</div></div>
-        <div style="text-align:left"><b>${o.total_amount||o.total||0} ر.س</b></div>
+    const ref=o.order_ref||o.id.slice(0,8).toUpperCase();
+    const cname=o.customers?.full_name||'عميل مستر رغيف';
+    const cphone=o.customers?.phone||'';
+    const method=o.handoff_method==='car'?'🚗 توصيل للسيارة':'🏪 استلام من الفرع';
+    const its=(o.order_items||[]).map(i=>
+      `<div class="irow"><span><b>${i.quantity}×</b> ${i.product_name_ar||'صنف'}</span><span>${(i.quantity*(i.unit_price||0)).toFixed(2)} ر.س</span></div>`
+    ).join('')||'<div class="irow">تفاصيل الطلب</div>';
+    return `<div class="card ${o.status==='pending'?'urgent':''}">
+      <div class="chead">
+        <div><div class="ref">#${ref}</div><span class="badge">${method}</span></div>
+        <div class="price-tag">${Number(o.total||0).toFixed(2)} ر.س</div>
       </div>
-      ${o.notes?`<div style="color:#fde68a;font-size:13px;margin-bottom:6px">ملاحظة: ${o.notes}</div>`:''}
-      <div class="items">${its}</div>
+      <div class="cinfo"><span>👤 ${cname}</span><span>📞 ${cphone}</span></div>
+      ${o.car_details?`<div class="note">🚗 بيانات السيارة: ${o.car_details}</div>`:''}
+      ${o.notes?`<div class="note">📝 ملاحظة: ${o.notes}</div>`:''}
+      <div class="ilist">${its}</div>
       <div class="acts">
-        ${o.status==='pending'?`<button style="background:#16a34a;color:#fff;flex:1" onclick="setSt('${o.id}','preparing')">✅ تأكيد الطلب</button>`:''}
-        ${(o.status==='confirmed'||o.status==='preparing')?`<button style="background:#2563eb;color:#fff;flex:1" onclick="setSt('${o.id}','ready')">🛍️ جاهز</button>`:''}
-        ${o.status==='ready'?`<button style="background:#475569;color:#fff;flex:1" onclick="setSt('${o.id}','completed')">✔️ تم التسليم</button>`:''}
-        <button style="background:#f59e0b;color:#000" onclick="prn('${o.id}')">🖨️ فاتورة</button>
+        ${o.status==='pending'?`<button class="abtn" style="background:#16a34a;color:#fff" onclick="setSt('${o.id}','preparing')">✅ قبول وبدء التحضير</button>`:''}
+        ${(o.status==='confirmed'||o.status==='preparing')?`<button class="abtn" style="background:#2563eb;color:#fff" onclick="setSt('${o.id}','ready')">🛍️ جاهز للتسليم</button>`:''}
+        ${o.status==='ready'?`<button class="abtn" style="background:#475569;color:#fff" onclick="setSt('${o.id}','completed')">✔️ تم التسليم</button>`:''}
+        <button class="pbtn" onclick="prn('${o.id}')">🖨️ فاتورة</button>
       </div>
     </div>`;
   }).join('');
@@ -145,18 +199,37 @@ function drawOrders(){
 async function setSt(id,status){await sb.from('orders').update({status}).eq('id',id);loadOrders();}
 function prn(id){
   const o=orders.find(x=>x.id===id);if(!o)return;
-  const ref=o.reference_code||o.id.slice(0,8).toUpperCase();
+  const ref=o.order_ref||o.id.slice(0,8).toUpperCase();
   const a=document.getElementById('rcp');a.classList.remove('hide');
-  a.innerHTML=`<div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px"><h3 style="margin:0">مستر رغيف - MR RGHIF</h3><div>الدمام - حي الفيصلية</div><h2>#${ref}</h2></div><div style="padding:6px 0;border-bottom:1px dashed #000"><div>العميل: ${o.customer_name||'-'}</div><div>الجوال: ${o.customer_phone||'-'}</div></div><div style="padding:6px 0;border-bottom:1px dashed #000">${(o.order_items||[]).map(i=>`<div>${i.quantity}x ${i.item_name||i.name} - ${i.quantity*(i.unit_price||i.price||0)} ر.س</div>`).join('')}</div><h3 style="text-align:center">الإجمالي: ${o.total_amount||o.total||0} ر.س</h3>`;
+  a.innerHTML=`<div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px">
+    <h3 style="margin:0">مستر رغيف - MR RGHIF</h3><div>الدمام - حي الفيصلية</div><h2>#${ref}</h2>
+  </div>
+  <div style="padding:6px 0;border-bottom:1px dashed #000">
+    <div>العميل: ${o.customers?.full_name||'-'}</div><div>الجوال: ${o.customers?.phone||'-'}</div>
+  </div>
+  <div style="padding:6px 0;border-bottom:1px dashed #000">
+    ${(o.order_items||[]).map(i=>`<div>${i.quantity}x ${i.product_name_ar} - ${(i.quantity*(i.unit_price||0)).toFixed(2)} ر.س</div>`).join('')}
+  </div>
+  <h3 style="text-align:center">الإجمالي: ${Number(o.total||0).toFixed(2)} ر.س</h3>`;
   window.print();setTimeout(()=>a.classList.add('hide'),1000);
 }
 async function loadMenu(){
-  const box=document.getElementById('mlist');box.innerHTML='<p style="text-align:center">جاري التحميل...</p>';
-  const{data}=await sb.from('menu_items').select('*').order('name');
-  box.innerHTML=(data||[]).map(m=>`<div class="row"><div style="flex:1"><b>${m.name}</b><div style="font-size:12px;color:#94b8a0">${m.is_available?'متوفر':'مخفي'}</div></div><input type="number" id="p-${m.id}" value="${m.price}" style="width:70px;margin:0;padding:6px;text-align:center"><button class="btn-o" onclick="svP('${m.id}')">حفظ</button><button class="btn-o" onclick="tgA('${m.id}',${!m.is_available})">${m.is_available?'إخفاء':'إظهار'}</button></div>`).join('');
+  const box=document.getElementById('mlist');box.innerHTML='<p style="text-align:center">جاري تحميل الأصناف...</p>';
+  const{data}=await sb.from('products').select('*').order('name_ar');
+  box.innerHTML=(data||[]).map(m=>`<div class="mrow">
+    <div style="flex:1"><b>${m.name_ar}</b><div style="font-size:12px;color:#94b8a0">${m.is_active?'متوفر':'مخفي'}</div></div>
+    <input type="number" id="p-${m.id}" value="${m.price}" style="width:75px;margin:0;padding:8px;text-align:center">
+    <button class="pill" onclick="svP('${m.id}')">حفظ</button>
+    <button class="pill" onclick="tgA('${m.id}',${!m.is_active})">${m.is_active?'إخفاء':'إظهار'}</button>
+  </div>`).join('');
 }
-async function svP(id){const price=parseFloat(document.getElementById('p-'+id).value);await sb.from('menu_items').update({price}).eq('id',id);alert('تم الحفظ');}
-async function tgA(id,is_available){await sb.from('menu_items').update({is_available}).eq('id',id);loadMenu();}
+async function svP(id){
+  const price=parseFloat(document.getElementById('p-'+id).value);
+  await sb.from('products').update({price}).eq('id',id);alert('تم تحديث السعر');
+}
+async function tgA(id,is_active){
+  await sb.from('products').update({is_active}).eq('id',id);loadMenu();
+}
 sb.auth.getSession().then(({data})=>{if(data.session)startApp(data.session.user);});
 </script>
 </body>
