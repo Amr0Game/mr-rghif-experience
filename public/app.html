@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>مستر رغيف | اطلب الآن</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/admin-icon-192.png">
+<meta name="theme-color" content="#08160d">
+<link href="https://googleapis.com" rel="stylesheet">
+<script>document.write('<scr'+'ipt src="https://unpkg.'+'com/@supabase/supabase-js@2/dist/umd/supabase.js"></scr'+'ipt>')</script>
+<style>
+*{box-sizing:border-box;font-family:'Cairo',sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#07140c;color:#f8fafc;padding-bottom:95px}
+.hide{display:none!important}
+.hdr{position:sticky;top:0;z-index:30;background:rgba(8,22,13,.92);backdrop-filter:blur(12px);border-bottom:1px solid #1b3d27;padding:10px 16px;display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:42px;height:42px;border-radius:12px;border:1px solid #2e6b44;object-fit:cover}
+.brand h1{margin:0;font-size:18px;font-weight:900;color:#6ee787;line-height:1.2}
+.brand span{font-size:11px;color:#94b8a0}
+.ibtn{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;border:none;padding:8px 12px;border-radius:12px;font-weight:800;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px}
+.hero{padding:14px 16px 6px;max-width:680px;margin:auto}
+.banner{position:relative;border-radius:20px;overflow:hidden;border:1px solid #245235;background:linear-gradient(135deg,#123520,#0a1f12);min-height:155px;display:flex;align-items:center;padding:18px}
+.banner img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.banner-cnt{position:relative;z-index:2;max-width:78%}
+.banner-tag{display:inline-block;background:#f59e0b;color:#000;font-weight:800;font-size:11px;padding:3px 10px;border-radius:20px;margin-bottom:6px}
+.banner h2{margin:0 0 4px;font-size:20px;font-weight:900;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+.banner p{margin:0;font-size:13px;color:#e2e8f0;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.mascot{position:absolute;left:12px;bottom:10px;width:54px;height:54px;border-radius:50%;border:2px solid #4ade80;object-fit:cover;z-index:2;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.closed-bar{margin:10px 16px;background:#7f1d1d;border:1px solid #ef4444;color:#fecaca;padding:12px;border-radius:14px;text-align:center;font-weight:800;font-size:14px}
+.cats{display:flex;gap:8px;padding:10px 16px;overflow-x:auto;max-width:680px;margin:auto}
+.cat{padding:8px 16px;border-radius:14px;border:1px solid #1e452d;background:#0e2416;color:#94b8a0;font-weight:700;font-size:13px;white-space:nowrap;cursor:pointer}
+.cat.active{background:#166534;color:#fff;border-color:#4ade80}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:6px 16px;max-width:680px;margin:auto}
+.item{background:#0e2416;border:1px solid #1e452d;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 8px 18px rgba(0,0,0,.25)}
+.item-img{width:100%;height:125px;background:#13311e;object-fit:cover}
+.item-body{padding:11px}
+.item-title{font-size:14px;font-weight:800;color:#fff;margin:0 0 4px}
+.item-desc{font-size:11px;color:#94b8a0;margin:0 0 10px;line-height:1.4;height:30px;overflow:hidden}
+.item-foot{display:flex;justify-content:space-between;align-items:center}
+.price{font-size:15px;font-weight:900;color:#4ade80}
+.add-btn{background:#16a34a;color:#fff;border:none;width:34px;height:34px;border-radius:11px;font-size:20px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.qty-box{display:flex;align-items:center;gap:8px;background:#07140c;border:1px solid #2d5e3e;border-radius:11px;padding:3px 7px}
+.qty-box button{background:none;border:none;color:#4ade80;font-size:18px;font-weight:900;cursor:pointer;padding:0 4px}
+.cart-bar{position:fixed;bottom:14px;left:14px;right:14px;max-width:650px;margin:auto;background:linear-gradient(135deg,#16a34a,#15803d);border:1px solid #4ade80;border-radius:18px;padding:13px 18px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.6);z-index:40;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(6px);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:650px;background:#0c1f13;border-top:2px solid #2e6b44;border-radius:24px 24px 0 0;padding:20px;max-height:88vh;overflow-y:auto}
+input,select,textarea{width:100%;padding:12px;margin:6px 0 12px;border-radius:12px;border:1px solid #2d5e3e;background:#07140c;color:#fff;font-size:14px;outline:none}
+.sub-btn{width:100%;padding:15px;border:none;border-radius:14px;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;font-weight:900;font-size:16px;cursor:pointer}
+.trk-btn{position:fixed;top:72px;left:16px;z-index:25;background:#f59e0b;color:#000;border:none;padding:7px 12px;border-radius:20px;font-weight:800;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.4);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div class="brand">
+    <img src="/admin-icon-192.png" alt="مستر رغيف">
+    <div><h1>مستر رغيف</h1><span>الدمام • طازج لحظة بلحظة</span></div>
+  </div>
+  <button id="inst-btn" class="ibtn" onclick="installApp()">📲 تثبيت التطبيق</button>
+</div>
+
+<button id="trk-float" class="trk-btn hide" onclick="openTrack()">📦 تتبع طلبك الحالي</button>
+
+<div class="hero">
+  <div class="banner">
+    <img id="bn-img" class="bg hide" src="" alt="فعالية">
+    <div class="banner-cnt">
+      <span id="bn-tag" class="banner-tag">✨ جديد مستر رغيف</span>
+      <h2 id="bn-title">مذاق طازج يُحضّر لك خصيصاً</h2>
+      <p id="bn-sub">اختر وجبتك المفضلة واستلمها ساخنة من الفرع أو إلى سيارتك</p>
+    </div>
+    <img id="bn-mascot" class="mascot hide" src="" alt="">
+  </div>
+</div>
+
+<div id="closed-msg" class="closed-bar hide">⛔ نعتذر، استقبال الطلبات متوقف مؤقتاً وسنعود قريباً.</div>
+
+<div id="cats-bar" class="cats"></div>
+<div id="menu-grid" class="grid"></div>
+
+<div id="cart-bar" class="cart-bar hide" onclick="openCart()">
+  <div><b id="c-cnt" style="font-size:15px">0 أصناف</b><div style="font-size:11px;color:#dcfce7">اضغط لإتمام الطلب</div></div>
+  <b id="c-tot" style="font-size:17px">0.00 ر.س ⬅️</b>
+</div>
+
+<div id="cart-modal" class="modal hide" onclick="if(event.target===this)this.classList.add('hide')">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0;color:#6ee787">🛒 سلة طلباتك</h3>
+      <button onclick="document.getElementById('cart-modal').classList.add('hide')" style="background:#143320;color:#fff;border:none;padding:6px 12px;border-radius:10px">✕</button>
+    </div>
+    <div id="cart-items" style="margin-bottom:14px"></div>
+    <label style="font-size:12px;color:#94b8a0">الاسم الكريم</label>
+    <input id="u-name" placeholder="أدخل اسمك">
+    <label style="font-size:12px;color:#94b8a0">رقم الجوال</label>
+    <input id="u-phone" type="tel" placeholder="05xxxxxxxx">
+    <label style="font-size:12px;color:#94b8a0">طريقة الاستلام</label>
+    <select id="u-method" onchange="document.getElementById('car-box').classList.toggle('hide',this.value!=='car')">
+      <option value="pickup">🏪 استلام من الفرع</option>
+      <option value="car">🚗 توصيل للسيارة عند الفرع</option>
+    </select>
+    <div id="car-box" class="hide">
+      <label style="font-size:12px;color:#94b8a0">نوع ولون ورقم السيارة</label>
+      <input id="u-car" placeholder="مثال: كامري أبيض 1234">
+    </div>
+    <label style="font-size:12px;color:#94b8a0">ملاحظات إضافية (اختياري)</label>
+    <textarea id="u-notes" rows="2" placeholder="بدون شطة، زيادة صوص..."></textarea>
+    <button id="send-btn" class="sub-btn" onclick="submitOrder()">تأكيد وإرسال الطلب الآن</button>
+  </div>
+</div>
+
+<div id="trk-modal" class="modal hide" onclick="if(event.target===this)this.classList.add('hide')">
+  <div class="sheet" style="text-align:center">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3 style="margin:0;color:#6ee787">📦 حالة طلبك المباشرة</h3>
+      <button onclick="document.getElementById('trk-modal').classList.add('hide')" style="background:#143320;color:#fff;border:none;padding:6px 12px;border-radius:10px">✕</button>
+    </div>
+    <div id="trk-body" style="padding:16px 0"></div>
+  </div>
+</div>
+<script>
+const U='//mfktjdfovjxtbtfpjiuk.supabase.co';
+const K='sb_publishable_QLjtXRkMKFfQJVLgfH-8Yg_AaWv3vrx';
+const sb=supabase.createClient('https:'+U,K);
+let menu=[],cart={},selCat='الكل',defPrompt=null,isClosed=false;
+
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();defPrompt=e;});
+function installApp(){
+  if(defPrompt){defPrompt.prompt();defPrompt=null;}
+  else alert('لتثبيت تطبيق مستر رغيف على جوالك:\n• أندرويد: اضغط النقاط الثلاث (⋮) في المتصفح ثم اختر "تثبيت التطبيق" أو "الإضافة إلى الشاشة الرئيسية".\n• آيفون: اضغط زر المشاركة (⬆️) في الأسفل ثم "إضافة إلى الصفحة الرئيسية".');
+}
+
+async function init(){
+  document.getElementById('u-name').value=localStorage.getItem('mr_cname')||'';
+  document.getElementById('u-phone').value=localStorage.getItem('mr_cphone')||'';
+  const{data:st}=await sb.from('site_settings').select('*');
+  if(st){
+    const m=Object.fromEntries(st.map(x=>[x.key,x.value]));
+    if(m.banner_img){const img=document.getElementById('bn-img');img.src=m.banner_img;img.classList.remove('hide');}
+    if(m.mascot_img){const ms=document.getElementById('bn-mascot');ms.src=m.mascot_img;ms.classList.remove('hide');}
+    if(m.banner_tag)document.getElementById('bn-tag').textContent=m.banner_tag;
+    if(m.banner_title)document.getElementById('bn-title').textContent=m.banner_title;
+    if(m.banner_sub)document.getElementById('bn-sub').textContent=m.banner_sub;
+    if(m.store_status==='closed'){
+      isClosed=true;
+      document.getElementById('closed-msg').classList.remove('hide');
+    }
+  }
+  const{data:pr}=await sb.from('products').select('*').eq('is_active',true).order('name_ar');
+  menu=pr||[];
+  const cats=['الكل',...new Set(menu.map(p=>p.category_ar||p.category||'أصناف مميزة').filter(Boolean))];
+  document.getElementById('cats-bar').innerHTML=cats.map(c=>`<button class="cat ${c===selCat?'active':''}" onclick="setCat('${c}',this)">${c}</button>`).join('');
+  renderMenu();
+  if(localStorage.getItem('mr_last_ref')){
+    document.getElementById('trk-float').classList.remove('hide');
+    setInterval(pollTrack,8000);
+  }
+}
+
+function setCat(c,b){
+  selCat=c;
+  document.querySelectorAll('.cat').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  renderMenu();
+}
+
+function renderMenu(){
+  const list=selCat==='الكل'?menu:menu.filter(p=>(p.category_ar||p.category||'أصناف مميزة')===selCat);
+  document.getElementById('menu-grid').innerHTML=list.map(p=>{
+    const q=cart[p.id]||0;
+    const img=p.image_url||'/admin-icon-192.png';
+    return `<div class="item">
+      <img class="item-img" src="${img}" onerror="this.src='/admin-icon-192.png'">
+      <div class="item-body">
+        <div class="item-title">${p.name_ar}</div>
+        <div class="item-desc">${p.description_ar||'محضّر طازجاً بعناية'}</div>
+        <div class="item-foot">
+          <span class="price">${Number(p.price).toFixed(0)} ر.س</span>
+          ${q===0?`<button class="add-btn" onclick="chgQty('${p.id}',1)">+</button>`:
+          `<div class="qty-box"><button onclick="chgQty('${p.id}',-1)">-</button><b>${q}</b><button onclick="chgQty('${p.id}',1)">+</button></div>`}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function chgQty(id,d){
+  if(isClosed){alert('نعتذر، استقبال الطلبات متوقف مؤقتاً.');return;}
+  cart[id]=(cart[id]||0)+d;
+  if(cart[id]<=0)delete cart[id];
+  renderMenu();
+  updateCartBar();
+}
+
+function updateCartBar(){
+  let cnt=0,tot=0;
+  Object.entries(cart).forEach(([id,q])=>{
+    const p=menu.find(x=>x.id===id);
+    if(p){cnt+=q;tot+=q*Number(p.price);}
+  });
+  const bar=document.getElementById('cart-bar');
+  if(cnt>0){
+    bar.classList.remove('hide');
+    document.getElementById('c-cnt').textContent=cnt+' أصناف في السلة';
+    document.getElementById('c-tot').textContent=tot.toFixed(2)+' ر.س ⬅️';
+  }else bar.classList.add('hide');
+}
+
+function openCart(){
+  let html='',tot=0;
+  Object.entries(cart).forEach(([id,q])=>{
+    const p=menu.find(x=>x.id===id);
+    if(p){
+      const sub=q*Number(p.price);tot+=sub;
+      html+=`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #1e452d;font-size:14px">
+        <span><b>${q}×</b> ${p.name_ar}</span><span style="color:#4ade80">${sub.toFixed(2)} ر.س</span>
+      </div>`;
+    }
+  });
+  html+=`<div style="display:flex;justify-content:space-between;padding:12px 0;font-size:17px;font-weight:900;color:#fff">
+    <span>الإجمالي النهائي</span><span style="color:#4ade80">${tot.toFixed(2)} ر.س</span>
+  </div>`;
+  document.getElementById('cart-items').innerHTML=html;
+  document.getElementById('cart-modal').classList.remove('hide');
+}
+
+async function submitOrder(){
+  const name=document.getElementById('u-name').value.trim();
+  const phone=document.getElementById('u-phone').value.trim();
+  const method=document.getElementById('u-method').value;
+  const car=document.getElementById('u-car').value.trim();
+  const notes=document.getElementById('u-notes').value.trim();
+  if(!name||!phone){alert('يرجى كتابة الاسم ورقم الجوال');return;}
+  if(method==='car'&&!car){alert('يرجى كتابة بيانات السيارة');return;}
+  const items=Object.entries(cart).map(([id,q])=>{
+    const p=menu.find(x=>x.id===id);
+    return{product_id:id,product_name_ar:p.name_ar,quantity:q,unit_price:Number(p.price)};
+  });
+  if(!items.length)return;
+  const total=items.reduce((s,i)=>s+i.quantity*i.unit_price,0);
+  const btn=document.getElementById('send-btn');btn.disabled=true;btn.textContent='جاري إرسال طلبك...';
+  localStorage.setItem('mr_cname',name);localStorage.setItem('mr_cphone',phone);
+  const{data,error}=await sb.rpc('place_order',{
+    p_customer_name:name,p_customer_phone:phone,p_handoff_method:method,
+    p_car_details:car||null,p_notes:notes||null,p_items:items,p_total:total
+  });
+  btn.disabled=false;btn.textContent='تأكيد وإرسال الطلب الآن';
+  if(error){alert('تعذر إرسال الطلب: '+error.message);return;}
+  const ref=data?.order_ref||data?.id||'NEW';
+  localStorage.setItem('mr_last_ref',ref);
+  localStorage.setItem('mr_last_phone',phone);
+  cart={};renderMenu();updateCartBar();
+  document.getElementById('cart-modal').classList.add('hide');
+  document.getElementById('trk-float').classList.remove('hide');
+  openTrack();
+}
+
+async function openTrack(){
+  document.getElementById('trk-modal').classList.remove('hide');
+  await pollTrack();
+}
+
+async function pollTrack(){
+  const ref=localStorage.getItem('mr_last_ref');
+  const phone=localStorage.getItem('mr_last_phone');
+  if(!ref)return;
+  const{data}=await sb.rpc('track_order',{p_order_ref:ref,p_phone:phone});
+  const ord=Array.isArray(data)?data[0]:data;
+  const st=ord?.status||'pending';
+  const map={
+    pending:'⏳ تم إرسال طلبك وهو الآن بانتظار قبول الكاشير',
+    confirmed:'✅ تم قبول طلبك من المطعم وجاري البدء في التحضير',
+    preparing:'🔥 طلبك الآن على النار ويُحضّر بكل حب',
+    ready:'🛍️ طلبك جاهز للاستلام الآن! تفضل',
+    completed:'✔️ تم تسليم الطلب بنجاح، بالعافية!',
+    cancelled:'❌ نعتذر، تم إلغاء الطلب'
+  };
+  document.getElementById('trk-body').innerHTML=`
+    <div style="font-size:22px;font-weight:900;color:#4ade80;margin-bottom:8px">#${ref}</div>
+    <div style="background:#07140c;border:1px solid #2e6b44;padding:16px;border-radius:16px;font-size:15px;font-weight:800;color:#fff">${map[st]||map.pending}</div>
+    <div style="font-size:12px;color:#94b8a0;margin-top:10px">تتحدث الحالة تلقائياً كل 8 ثوانٍ</div>`;
+}
+
+init();
+</script>
+</body>
+</html>
