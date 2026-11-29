@@ -22,7 +22,7 @@ export interface DemoProfile {
 }
 
 interface PersistedState {
-  version: 3;
+  version: 4;
   lang: Lang;
   cart: CartEntry[];
   profile: DemoProfile;
@@ -50,10 +50,14 @@ interface AppStoreValue {
   claimDemoChallenge: (challengeId: string, points: number) => boolean;
 }
 
-const STORAGE_KEY = "mr-rghif-customer-app-v3";
-const LEGACY_STORAGE_KEYS = ["mr-rghif-customer-app-v2", "mr-rghif-customer-app-v1"];
+const STORAGE_KEY = "mr-rghif-customer-app-v4";
+const LEGACY_STORAGE_KEYS = ["mr-rghif-customer-app-v3", "mr-rghif-customer-app-v2", "mr-rghif-customer-app-v1"];
 const MAX_CART_QUANTITY = 20;
 const MAX_NOTE_LENGTH = 180;
+const MAX_PROFILE_POINTS = 10000;
+const MAX_RIDDLE_POINTS = 100;
+const MAX_RIDDLE_IDS = 100;
+const MAX_CHALLENGE_IDS = 30;
 
 const DEFAULT_PROFILE: DemoProfile = {
   points: 0,
@@ -73,11 +77,36 @@ function isValidId(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
 
-function normalizeIds(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return [...new Set(value.filter(isValidId))];
+function isValidLocalRecordId(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= 100 && /^[a-zA-Z0-9_-]+$/.test(value);
 }
 
+function normalizeIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter(isValidId))].slice(0, 200);
+}
+
+function normalizeLocalRecordIds(value: unknown, limit: number): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter(isValidLocalRecordId))].slice(0, limit);
+}
+
+function normalizePoints(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+  return Math.min(MAX_PROFILE_POINTS, Math.max(0, Math.floor(value)));
+}
+
+function normalizeProfile(value: unknown): DemoProfile {
+  if (!value || typeof value !== "object") return DEFAULT_PROFILE;
+  const saved = value as Partial<DemoProfile>;
+  return {
+    points: normalizePoints(saved.points),
+    solvedRiddleIds: normalizeLocalRecordIds(saved.solvedRiddleIds, MAX_RIDDLE_IDS),
+    streak: typeof saved.streak === "number" && Number.isFinite(saved.streak) ? Math.max(0, Math.min(365, Math.floor(saved.streak))) : 0,
+    completedChallengeIds: normalizeLocalRecordIds(saved.completedChallengeIds, MAX_CHALLENGE_IDS),
+    lastQuizItemId: isValidId(saved.lastQuizItemId) ? saved.lastQuizItemId : null,
+  };
+}
 function createCartKey(entry: Pick<CartEntry, "itemId" | "addonIds" | "optionValueIds" | "notes" | "breadId" | "spiceId">): string {
   return JSON.stringify([
     entry.itemId,
@@ -183,10 +212,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           const saved = parsed as Partial<PersistedState>;
           if (isValidLang(saved.lang)) setLangState(saved.lang);
           setCart(normalizeCart(saved.cart));
-          setProfile({
-            ...DEFAULT_PROFILE,
-            lastQuizItemId: typeof saved.profile?.lastQuizItemId === "string" ? saved.profile.lastQuizItemId : null,
-          });
+          setProfile(normalizeProfile(saved.profile));
         }
       }
     } catch {
@@ -223,19 +249,22 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     const payload: PersistedState = {
-      version: 3,
+      version: 4,
       lang,
       cart: normalizeCart(cart),
-      profile: { ...DEFAULT_PROFILE, lastQuizItemId: profile.lastQuizItemId },
+      profile: normalizeProfile(profile),
     };
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {}
+    } catch {
+      // Local storage may be unavailable or full.
+    }
   }, [hydrated, lang, cart, profile]);
 
   const value = useMemo<AppStoreValue>(() => {
     const itemCount = cart.reduce((total, entry) => total + entry.quantity, 0);
     const subtotalSar = cart.reduce((total, entry) => total + calculateEntryUnitPrice(entry, catalogue) * entry.quantity, 0);
+
     return {
       lang,
       isRtl: lang === "ar",
@@ -276,12 +305,46 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       },
       clearCart: () => { setCart([]); },
       profile,
-      recordRiddleSolved: () => false,
+      recordRiddleSolved: (riddleId, points) => {
+        if (!isValidLocalRecordId(riddleId)) return false;
+        if (typeof points !== "number" || !Number.isFinite(points) || points <= 0) return false;
+        const safePoints = Math.min(MAX_RIDDLE_POINTS, Math.floor(points));
+        let awarded = false;
+        setProfile((previous) => {
+          if (previous.solvedRiddleIds.includes(riddleId) || previous.solvedRiddleIds.length >= MAX_RIDDLE_IDS || previous.points >= MAX_PROFILE_POINTS) {
+            return previous;
+          }
+          awarded = true;
+          return normalizeProfile({
+            ...previous,
+            points: Math.min(MAX_PROFILE_POINTS, previous.points + safePoints),
+            solvedRiddleIds: [...previous.solvedRiddleIds, riddleId],
+          });
+        });
+        return awarded;
+      },
       recordQuizResult: (recommendedItemId) => {
         if (!isValidId(recommendedItemId)) return;
-        setProfile((previous) => ({ ...previous, lastQuizItemId: recommendedItemId }));
+        setProfile((previous) => normalizeProfile({ ...previous, lastQuizItemId: recommendedItemId }));
       },
-      claimDemoChallenge: () => false,
+      claimDemoChallenge: (challengeId, points) => {
+        if (!isValidLocalRecordId(challengeId) || challengeId !== "ch-riddle") return false;
+        if (typeof points !== "number" || !Number.isFinite(points) || points <= 0) return false;
+        const safePoints = Math.min(100, Math.floor(points));
+        let claimed = false;
+        setProfile((previous) => {
+          if (previous.completedChallengeIds.includes(challengeId) || previous.solvedRiddleIds.length === 0 || previous.points >= MAX_PROFILE_POINTS) {
+            return previous;
+          }
+          claimed = true;
+          return normalizeProfile({
+            ...previous,
+            points: Math.min(MAX_PROFILE_POINTS, previous.points + safePoints),
+            completedChallengeIds: [...previous.completedChallengeIds, challengeId],
+          });
+        });
+        return claimed;
+      },
     };
   }, [lang, cart, profile, catalogue, catalogueLoading, catalogueError]);
 
