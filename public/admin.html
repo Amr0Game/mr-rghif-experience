@@ -97,8 +97,8 @@ input,select{width:100%;padding:12px 14px;margin:8px 0 12px;border-radius:12px;b
   </div>
   <div id="olist" class="wrap"></div>
   <div id="mlist" class="wrap hide"></div>
-
-</div><script>
+</div>
+<div id="rcp" class="hide"></div><script>
 const U='//mfktjdfovjxtbtfpjiuk.supabase.co';
 const K='sb_publishable_QLjtXRkMKFfQJVLgfH-8Yg_AaWv3vrx';
 const sb=supabase.createClient('https:'+U,K);
@@ -124,7 +124,7 @@ function saveVCfg(){
   cfg.pitch=parseFloat(document.getElementById('vpitch')?.value)||1;
   localStorage.setItem('mr_vcfg',JSON.stringify(cfg));
 }
-function testVoice(){aok=true;playAlert(orders.find(o=>o.status==='pending'||o.status==='new')||orders[0]||{customers:{full_name:'سليمان'}});}
+function testVoice(){aok=true;playAlert(orders.find(o=>o.status==='pending'||o.status==='new')||orders||{customers:{full_name:'سليمان'}});}
 async function enAudio(){
   try{
     if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
@@ -144,11 +144,10 @@ function playAlert(ord){
   }
 }
 function checkAlm(p){
-  if(p.length&&aok){if(!alm){playAlert(p[0]);alm=setInterval(()=>playAlert(p[0]),5000);}}
+  if(p.length&&aok){if(!alm){playAlert(p);alm=setInterval(()=>playAlert(p),5000);}}
   else if(alm){clearInterval(alm);alm=null;if('speechSynthesis'in window)window.speechSynthesis.cancel();}
 }
 
-<div id="rcp" class="hide"></div>
 async function doLogin(){
   const{data,error}=await sb.auth.signInWithPassword({
     email:document.getElementById('em').value.trim(),
