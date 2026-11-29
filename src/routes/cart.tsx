@@ -60,6 +60,7 @@ function CartPage() {
   const [notes, setNotes] = useState("");
   const [orderSummary, setOrderSummary] = useState<string | null>(null);
   const [orderRef, setOrderRef] = useState<string | null>(null);
+  const [trackingToken, setTrackingToken] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [requestId, setRequestId] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -144,9 +145,13 @@ function CartPage() {
         p_notes: cleanNotes || null,
       });
 
-      const response = Array.isArray(result) ? result : result;
+      const response = Array.isArray(result) ? result[0] : result;
       if (!response || response.success !== true || typeof response.order_ref !== "string" || !response.order_ref.trim()) {
         throw new Error("لم يتم تأكيد تسجيل الطلب من قاعدة البيانات.");
+      }
+
+      if (typeof response.tracking_token !== "string" || response.tracking_token.length < 40) {
+        throw new Error("تم تسجيل الطلب دون استلام رمز التتبّع.");
       }
 
       const registeredOrderRef = response.order_ref.trim();
@@ -177,6 +182,7 @@ function CartPage() {
       ].filter(Boolean).join("\n");
 
       setOrderRef(registeredOrderRef);
+      setTrackingToken(response.tracking_token);
       setOrderSummary(summary);
       clearCart();
       setRequestId(null);
@@ -238,7 +244,7 @@ function CartPage() {
             </>
           )}
         </div>
-        <OrderTracker initialRef={orderRef} />
+        <OrderTracker initialToken={trackingToken} />
       </div>
     );
   }
@@ -247,7 +253,7 @@ function CartPage() {
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-extrabold">السلة وإتمام الطلب</h1>
-        <Button type="button" variant="ghost" size="sm" disabled={isSubmitting} onClick={() => { clearCart(); setOrderSummary(null); setOrderRef(null); setRequestId(null); }} className="text-destructive">إفراغ السلة</Button>
+        <Button type="button" variant="ghost" size="sm" disabled={isSubmitting} onClick={() => { clearCart(); setOrderSummary(null); setOrderRef(null); setTrackingToken(null); setRequestId(null); }} className="text-destructive">إفراغ السلة</Button>
       </div>
 
       <div className="flex items-center gap-3 rounded-2xl border border-gold/40 bg-gold/10 px-4 py-3">
@@ -314,7 +320,7 @@ function CartPage() {
             </Button>
           </form>
         </section>
-        <OrderTracker initialRef={orderRef} />
+        <OrderTracker initialToken={trackingToken} />
       </div>
     </div>
   );
