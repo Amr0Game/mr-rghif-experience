@@ -3,6 +3,8 @@ import { CheckCircle2, Clock, Flame, PackageCheck, RefreshCw, Search, XCircle } 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabaseRpc } from "@/lib/supabase";
+import { useMemo } from "react";
+import { getCustomerMessage } from "@/lib/customer-messages";
 
 type OrderStatus = "pending" | "confirmed" | "preparing" | "ready" | "completed" | "cancelled";
 
@@ -124,6 +126,22 @@ export function OrderTracker({ initialToken }: OrderTrackerProps) {
 
   const currentIndex = order ? STEPS.findIndex((step) => step.id === order.status) : -1;
   const isCancelled = order?.status === "cancelled";
+  const stageMessage = useMemo(() => {
+    if (!order || isCancelled) return "";
+    if (order.status === "pending") {
+      return "طلبك قيد المراجعة لدى فريق مستر رغيف.. ثوانٍ ويتم تأكيده!";
+    }
+    if (order.status === "confirmed") {
+      return getCustomerMessage("order_confirmed");
+    }
+    if (order.status === "preparing" || order.status === "ready") {
+      return getCustomerMessage("preparing");
+    }
+    if (order.status === "completed") {
+      return getCustomerMessage("delivered");
+    }
+    return "";
+  }, [order?.order_ref, order?.status, isCancelled]);
 
   return (
     <section className="surface-card w-full space-y-4 border border-primary/30 p-5" dir="rtl" aria-live="polite">
@@ -168,6 +186,11 @@ export function OrderTracker({ initialToken }: OrderTrackerProps) {
             <span>رقم الطلب: #{order.order_ref}</span>
             <span className={isCancelled ? "text-destructive" : "text-primary"}>{getStatusLabel(order.status)}</span>
           </div>
+          {stageMessage && (
+            <div className="rounded-xl border border-primary/25 bg-primary/10 px-4 py-3 text-center text-sm font-semibold text-foreground">
+              {stageMessage}
+            </div>
+          )}
 
           {isCancelled ? (
             <div className="flex items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-bold text-destructive">
