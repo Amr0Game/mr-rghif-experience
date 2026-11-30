@@ -11,6 +11,7 @@ import { calculateEntryUnitPrice, useAppStore } from "@/lib/app-store";
 import { supabaseRpc } from "@/lib/supabase";
 import type { CatalogueProduct } from "@/lib/catalogue-service";
 import { OrderTracker } from "@/components/OrderTracker";
+import { getCustomerMessage } from "@/lib/customer-messages";
 
 export const Route = createFileRoute("/cart")({ component: CartPage });
 
@@ -64,8 +65,8 @@ function CartPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [requestId, setRequestId] = useState<string | null>(null);
   const [round, setRound] = useState(0);
+const compliment = useMemo(() => getCustomerMessage("cart_complete"), [round, cart.length]);
 
-  const compliment = useMemo(() => COMPLIMENTS[round % COMPLIMENTS.length], [round]);
 
   const productsById = useMemo(() => {
     const map = new Map<string, CatalogueProduct>();
@@ -186,8 +187,9 @@ function CartPage() {
       setOrderSummary(summary);
       clearCart();
       setRequestId(null);
-      setRound((value) => value + 1);
-      toast.success(`تم تسجيل طلبك بنجاح. رقم الطلب: ${registeredOrderRef}`);
+      setRound((value) => value + 1)
+        toast.success(`تم تسجيل طلبك بنجاح. رقم الطلب: ${registeredOrderRef} — ${getCustomerMessage("order_confirmed")}`);
+
     } catch (error) {
       const message = error instanceof Error ? error.message : "تعذر تسجيل الطلب حالياً.";
       toast.error(`${message} لم يتم تأكيد الطلب. يمكنك المحاولة مجدداً.`);
