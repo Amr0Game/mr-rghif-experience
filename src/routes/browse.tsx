@@ -1,6 +1,5 @@
-
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   Loader2,
@@ -13,18 +12,19 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatSar } from "@/data/catalogue";
 import { useAppStore } from "@/lib/app-store";
+import { getCustomerMessage } from "@/lib/customer-messages";
 
 export const Route = createFileRoute("/browse")({
   head: () => ({
     meta: [
-      { title: "تصفح الأصناف | مستر رغيف — MR RGHIF" },
+      { title: "تصفح الأصناف | مستر رغيف - MR RGHIF" },
       {
         name: "description",
         content: "تصفح أصناف مستر رغيف الرسمية واختر طلبك.",
       },
       {
         property: "og:title",
-        content: "تصفح الأصناف | مستر رغيف — MR RGHIF",
+        content: "تصفح الأصناف | مستر رغيف - MR RGHIF",
       },
       {
         property: "og:description",
@@ -48,8 +48,15 @@ function BrowsePage() {
   } = useAppStore();
 
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [welcomeBanner, setWelcomeBanner] = useState<string>("");
 
   const isArabic = lang === "ar";
+
+  useEffect(() => {
+    if (isArabic) {
+      setWelcomeBanner(getCustomerMessage("welcome"));
+    }
+  }, [isArabic]);
 
   const visibleProducts = useMemo(() => {
     if (!catalogue) return [];
@@ -59,9 +66,16 @@ function BrowsePage() {
     }
 
     return catalogue.products.filter(
-      (product) => product.category_id === selectedCategory,
+      (product) => product.category_id === selectedCategory
     );
   }, [catalogue, selectedCategory]);
+
+  const handleSelectCategory = (categoryId: string) => {
+    setSelectedCategory(categoryId);
+    if (isArabic) {
+      toast(getCustomerMessage("selection"));
+    }
+  };
 
   const handleQuickAdd = (productId: string, productName: string) => {
     addToCart({
@@ -74,15 +88,14 @@ function BrowsePage() {
 
     toast.success(
       isArabic
-        ? `تمت إضافة ${productName} إلى السلة`
-        : `${productName} added to cart`,
+        ? `تمت إضافة ${productName} — ${getCustomerMessage("add_to_cart")}`
+        : `${productName} added to cart`
     );
   };
-
   if (catalogueLoading && !catalogue) {
     return (
       <main
-        className="mx-auto flex min-h-[55vh] max-w-6xl items-center justify-center px-4"
+        className="mx-auto flex min-h-[55vh] max-w-3xl items-center justify-center px-4"
         aria-live="polite"
       >
         <div className="flex flex-col items-center gap-3 text-center">
@@ -99,21 +112,18 @@ function BrowsePage() {
 
   if (!catalogue && catalogueError) {
     return (
-      <main className="mx-auto flex min-h-[55vh] max-w-3xl items-center justify-center px-4 py-10">
+      <main className="mx-auto flex min-h-[55vh] max-w-3xl items-center justify-center px-4">
         <section
-          className="w-full rounded-xl border border-destructive/30 bg-card p-6 text-center"
+          className="w-full rounded-xl border border-destructive/40 bg-destructive/10 p-6 text-center"
           role="alert"
         >
           <AlertCircle className="mx-auto size-9 text-destructive" />
-
           <h1 className="mt-4 text-xl font-bold">
             {isArabic ? "تعذر تحميل الأصناف" : "Unable to load products"}
           </h1>
-
           <p className="mt-2 text-sm leading-7 text-muted-foreground">
             {catalogueError}
           </p>
-
           <Button
             className="mt-5 gap-2"
             onClick={() => void refreshCatalogue()}
@@ -131,17 +141,16 @@ function BrowsePage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
+          <h1 className="text-3xl font-extrabold tracking-tight">
             {isArabic ? "تصفح الأصناف" : "Browse Products"}
           </h1>
-
           <p className="mt-2 text-sm text-muted-foreground">
             {isArabic
-              ? "اختر من أصناف مستر رغيف وأضف طلبك إلى السلة."
-              : "Explore MR RGHIF products and add your choices to the cart."}
+              ? "اختر من أصناف مستر رغيف وأضف طلبك إلى السلة"
+              : "Explore MR RGHIF products and add your choice to the cart"}
           </p>
         </div>
 
@@ -157,17 +166,22 @@ function BrowsePage() {
           ) : (
             <RefreshCw className="size-4" />
           )}
-
           {isArabic ? "تحديث الأصناف" : "Refresh products"}
         </Button>
       </header>
 
       {catalogueError && (
         <div
-          className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+          className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
           role="status"
         >
           {catalogueError}
+        </div>
+      )}
+
+      {isArabic && welcomeBanner && (
+        <div className="rounded-xl border border-primary/25 bg-primary/10 px-4 py-3 text-sm font-semibold text-foreground">
+          {welcomeBanner}
         </div>
       )}
 
@@ -178,16 +192,16 @@ function BrowsePage() {
         <Button
           type="button"
           size="sm"
-          variant={selectedCategory === "all" ? "default" : "secondary"}
+          variant={selectedCategory === "all" ? "default" : "outline"}
           className="shrink-0 rounded-full"
-          onClick={() => setSelectedCategory("all")}
+          onClick={() => handleSelectCategory("all")}
         >
           {isArabic ? "الكل" : "All"} ({catalogue.products.length})
         </Button>
 
         {catalogue.categories.map((category) => {
           const count = catalogue.products.filter(
-            (product) => product.category_id === category.id,
+            (product) => product.category_id === category.id
           ).length;
 
           return (
@@ -195,11 +209,9 @@ function BrowsePage() {
               key={category.id}
               type="button"
               size="sm"
-              variant={
-                selectedCategory === category.id ? "default" : "secondary"
-              }
+              variant={selectedCategory === category.id ? "default" : "outline"}
               className="shrink-0 rounded-full"
-              onClick={() => setSelectedCategory(category.id)}
+              onClick={() => handleSelectCategory(category.id)}
             >
               {isArabic
                 ? category.name_ar
@@ -209,25 +221,24 @@ function BrowsePage() {
           );
         })}
       </section>
-
       {visibleProducts.length === 0 ? (
-        <section className="rounded-xl border border-dashed border-border px-5 py-12 text-center">
+        <section className="rounded-xl border border-dashed border-border p-8 text-center">
           <p className="text-base font-semibold text-foreground">
-            {isArabic ? "لا توجد أصناف في هذا التصنيف حالياً" : "No products found"}
+            {isArabic
+              ? "لا توجد أصناف في هذا التصنيف حالياً"
+              : "No products in this category right now"}
           </p>
-
           <p className="mt-2 text-sm text-muted-foreground">
             {isArabic
-              ? "يمكنك اختيار تصنيف آخر أو العودة إلى جميع الأصناف."
-              : "Choose another category or view all products."}
+              ? "يمكنك اختيار تصنيف آخر أو العودة إلى جميع الأصناف"
+              : "Choose another category or view all products"}
           </p>
-
           {selectedCategory !== "all" && (
             <Button
               type="button"
               variant="outline"
               className="mt-4"
-              onClick={() => setSelectedCategory("all")}
+              onClick={() => handleSelectCategory("all")}
             >
               {isArabic ? "عرض جميع الأصناف" : "Show all products"}
             </Button>
@@ -248,7 +259,7 @@ function BrowsePage() {
               : product.description_en || product.description_ar;
 
             const category = catalogue.categories.find(
-              (item) => item.id === product.category_id,
+              (item) => item.id === product.category_id
             );
 
             const categoryName = category
@@ -258,13 +269,13 @@ function BrowsePage() {
               : "";
 
             const requiresCustomization = product.option_groups.some(
-              (group) => group.is_required && group.min_select > 0,
+              (group) => group.is_required && group.min_select > 0
             );
 
             return (
               <article
                 key={product.id}
-                className="surface-card flex flex-col overflow-hidden rounded-xl"
+                className="surface-card flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
               >
                 {product.image_url ? (
                   <img
@@ -275,7 +286,7 @@ function BrowsePage() {
                   />
                 ) : (
                   <div
-                    className="flex aspect-[16/10] w-full items-center justify-center bg-muted"
+                    className="flex aspect-[16/10] w-full items-center justify-center bg-muted/40"
                     aria-hidden="true"
                   >
                     <span className="text-sm text-muted-foreground">
@@ -285,14 +296,14 @@ function BrowsePage() {
                 )}
 
                 <div className="flex flex-1 flex-col p-5">
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start justify-between gap-2">
                     {categoryName && (
-                      <span className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
+                      <span className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
                         {categoryName}
                       </span>
                     )}
 
-                    <span className="shrink-0 text-base font-extrabold text-primary">
+                    <span className="shrink-0 text-base font-bold text-primary">
                       {formatSar(product.price, lang)}
                     </span>
                   </div>
@@ -302,12 +313,12 @@ function BrowsePage() {
                   </h2>
 
                   {description && (
-                    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                    <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">
                       {description}
                     </p>
                   )}
 
-                  <div className="mt-auto flex items-center gap-2 border-t border-border pt-4">
+                  <div className="mt-auto flex items-center gap-2 pt-5">
                     <Button
                       asChild
                       type="button"
@@ -320,7 +331,7 @@ function BrowsePage() {
                         params={{ itemId: product.id }}
                       >
                         <SlidersHorizontal className="size-4" />
-                        {isArabic ? "التفاصيل والتخصيص" : "Details & Customize"}
+                        {isArabic ? "التفاصيل والتخصيص" : "Details"}
                       </Link>
                     </Button>
 
@@ -340,8 +351,8 @@ function BrowsePage() {
                   {requiresCustomization && (
                     <p className="mt-2 text-xs text-muted-foreground">
                       {isArabic
-                        ? "يتطلب هذا الصنف اختيار خيارات التخصيص قبل إضافته."
-                        : "This product requires customization before adding it."}
+                        ? "يتطلب هذا الصنف اختيار خيارات التخصيص قبل إضافته"
+                        : "This product requires customization before adding"}
                     </p>
                   )}
                 </div>
